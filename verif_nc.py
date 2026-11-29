@@ -23,6 +23,7 @@ Variable d'environnement :
 
 Exemples :
   python verif_nc.py                 # run normal (40 titres max)
+  python verif_nc.py --max-jour 300  # plafond quotidien (défaut 400 titres testés par jour)
   python verif_nc.py --limit 5 -v    # petit run bavard
   python verif_nc.py --dry-run       # teste sans rien enregistrer
 """
@@ -102,6 +103,11 @@ PRESENT_MARKERS = ('"isavailable":true',)
 
 class Blocked(Exception):
     """Netflix limite ou bloque les requêtes : on arrête le run proprement."""
+
+
+class ServerError(requests.HTTPError):
+    """Netflix répond HTTP 5xx (hors 503). Isolée, c'est un raté passager ; en série, c'est souvent
+    une limitation qui ne dit pas son nom (erreur NSES-UHX dans le navigateur) : on ralentit puis on arrête."""
 
 
 def log(msg: str) -> None:
@@ -318,6 +324,8 @@ def check_netflix(s: requests.Session, netflix_id: str, verbose: bool) -> tuple[
         raise Blocked(f"HTTP {status} sur {url}")
     if status == 404:
         return False, final
+    if status >= 500:
+        raise ServerError(f"HTTP {status} sur {url}")
     if status >= 400:
         raise requests.HTTPError(f"HTTP {status} sur {url}")
 
@@ -337,7 +345,11 @@ def check_netflix(s: requests.Session, netflix_id: str, verbose: bool) -> tuple[
     return decision, final
 
 
-PAUSE = (3.0, 7.0)
+PAUSE = (8.0, 15.0)
+PAUSE_LONGUE = (60.0, 120.0)   # tous les 20 titres
+PAUSE_5XX = (45.0, 90.0)       # avant de retenter un titre après une erreur 5xx
+MAX_ERREURS_SUITE = 3          # erreurs serveur d'affilée -> arrêt du run
+MAX_ERREURS_RUN = 8            # erreurs serveur au total dans un run -> arrêt du run
 
 
 def polite_pause(i: int) -> None:
@@ -345,7 +357,7 @@ def polite_pause(i: int) -> None:
         return
     pause = random.uniform(*PAUSE)
     if i % 20 == 0:
-        pause += random.uniform(15, 30)  # pause plus longue tous les 20 titres
+        pause += random.uniform(*PAUSE_LONGUE)  # pause plus longue tous les 20 titres
     time.sleep(pause)
 
 
@@ -393,7 +405,12 @@ def controle(verbose: bool) -> None:
     enregistrer (VPN actif, connexion vue hors NC, ou page Netflix qui a changé)."""
     s = new_netflix_session()
     for nid, titre, attendu in TEMOINS:
-        dispo, final = check_netflix(s, nid, verbose)
+        try:
+            dispo, final = check_netflix(s, nid, verbose)
+        except (Blocked, requests.RequestException) as exc:
+            sys.exit(f"CONTRÔLE IMPOSSIBLE : Netflix ne répond pas normalement ({exc}).\n  Netflix limite sans doute "
+                     "votre connexion : attendez quelques heures (idéalement jusqu'au lendemain) avant de relancer. "
+                     "Rien n'a été enregistré.")
         if dispo is not attendu:
             vu = {True: "disponible", False: "absent", None: "indéterminé"}[dispo]
             sys.exit(f"CONTRÔLE ÉCHOUÉ : « {titre} » (Netflix {nid}) vu {vu}, attendu "
@@ -463,16 +480,19 @@ def assistant(args: argparse.Namespace) -> None:
             break
         except ValueError:
             print("   Entrez un nombre.")
-    print("\n4. Rythme :\n   1) prudent : 3 à 7 s entre deux titres (conseillé)\n   2) rapide : 1 à 3 s (risque d'être limité par Netflix)")
-    args.pause = [1.0, 3.0] if _question("   Choix", "1") == "2" else [3.0, 7.0]
+    print("\n4. Rythme :\n   1) prudent : 8 à 15 s entre deux titres, ~200 titres/heure (conseillé)\n"
+          "   2) soutenu : 4 à 8 s, ~350 titres/heure (risque d'être limité par Netflix)")
+    args.pause = [4.0, 8.0] if _question("   Choix", "1") == "2" else [8.0, 15.0]
     try:
         args.lot = max(0, int(_question("\n5. Enregistrer dans la base tous les combien de titres", str(args.lot or 10))))
     except ValueError:
         pass
 
     # Récapitulatif
-    par_titre = 2 + sum(args.pause) / 2 + 22 / 20     # requête + pause + longue pause tous les 20 titres
+    par_titre = 2 + sum(args.pause) / 2 + sum(PAUSE_LONGUE) / 2 / 20   # requête + pause + longue pause / 20 titres
     minutes = args.limit * par_titre / 60
+    if args.limit > args.max_jour:
+        print(f"   (plafond quotidien : {args.max_jour} titres par jour, option --max-jour ; le reste attendra demain)")
     print(f"\nRécapitulatif : {args.limit} titres {'(catalogue complet)' if args.tout else '(listes du site)'}, "
           f"pause {args.pause[0]:g}-{args.pause[1]:g} s, "
           f"{'enregistrement tous les ' + str(args.lot) + ' titres' if not args.dry_run else 'SIMPLE ESSAI, rien enregistré'}.\n"
@@ -495,8 +515,10 @@ def main() -> None:
                     help="Ko lus au maximum par page Netflix (défaut 1536 : les marqueurs sont vers 400-800 Ko)")
     ap.add_argument("--tout", action="store_true",
                     help="vérifier aussi tout le catalogue Netflix France relevé (~11 000 titres, les plus populaires d'abord)")
-    ap.add_argument("--pause", type=float, nargs=2, metavar=("MIN", "MAX"), default=[3.0, 7.0],
-                    help="pause aléatoire entre deux titres, en secondes (défaut 3 7)")
+    ap.add_argument("--max-jour", type=int, default=400,
+                    help="titres testés sur Netflix par jour au maximum, tous runs confondus (défaut 400)")
+    ap.add_argument("--pause", type=float, nargs=2, metavar=("MIN", "MAX"), default=[8.0, 15.0],
+                    help="pause aléatoire entre deux titres, en secondes (défaut 8 15)")
     ap.add_argument("--sans-controle", action="store_true", help="ne pas faire le contrôle avec le titre témoin")
     ap.add_argument("--sonde", nargs="+", metavar="ID_NETFLIX",
                     help="diagnostic : télécharge ces pages titre en entier et affiche les mots révélateurs, puis s'arrête")
@@ -526,9 +548,6 @@ def main() -> None:
 
     global MAX_BYTES
     MAX_BYTES = max(8, args.max_kb) * 1024
-
-    if not args.sans_controle:
-        controle(args.verbose)
 
     catalogue = load_catalogue(args.catalogue)
     if args.tout:
@@ -607,8 +626,17 @@ def main() -> None:
 
         # 2) Test de disponibilité sur netflix.com/nc
         candidats = [t for t in titres if t.get("netflix_id")]
-        a_tester = select_titles(candidats, args.limit, args.recheck_days)
-        log(f"Netflix : {len(a_tester)} titres à tester (sur {len(candidats)} avec ID Netflix)")
+        deja_auj = sum(1 for row in db.values() if row.get("date_verification") == today)
+        reste_auj = max(0, args.max_jour - deja_auj)
+        a_tester = select_titles(candidats, min(args.limit, reste_auj), args.recheck_days)
+        log(f"Netflix : {len(a_tester)} titres à tester (sur {len(candidats)} avec ID Netflix ; "
+            f"{deja_auj} déjà testés aujourd'hui, plafond {args.max_jour}/jour)")
+        if not a_tester:
+            if not reste_auj:
+                log("Plafond quotidien atteint : relancez demain (ou augmentez --max-jour, à vos risques).")
+            return
+        if not args.sans_controle:
+            controle(args.verbose)
 
         s = new_netflix_session()
         try:
@@ -617,18 +645,32 @@ def main() -> None:
         except requests.RequestException:
             pass
 
+        erreurs_suite = erreurs_run = 0
         for i, t in enumerate(a_tester):
             polite_pause(i)
             log(f"  [{i + 1}/{len(a_tester)}] {t['titre']} (netflix {t['netflix_id']})")
             try:
-                dispo, final = check_netflix(s, t["netflix_id"], args.verbose)
+                try:
+                    dispo, final = check_netflix(s, t["netflix_id"], args.verbose)
+                except ServerError as exc:
+                    pause = random.uniform(*PAUSE_5XX)
+                    log(f"    {exc} : nouvel essai dans {pause:.0f} s")
+                    time.sleep(pause)
+                    dispo, final = check_netflix(s, t["netflix_id"], args.verbose)
             except Blocked as exc:
                 log(f"  ! Netflix limite les requêtes ({exc}) : arrêt du run, on garde les résultats obtenus.")
                 break
             except requests.RequestException as exc:
-                log(f"    erreur réseau : {exc}")
+                erreurs_suite += 1
+                erreurs_run += 1
+                log(f"    erreur réseau : {exc} ({erreurs_suite} d'affilée, {erreurs_run} dans ce run)")
                 record(t["id"], erreur_verif=str(exc)[:200])
+                if erreurs_suite >= MAX_ERREURS_SUITE or erreurs_run >= MAX_ERREURS_RUN:
+                    log("  ! Trop d'erreurs : Netflix limite probablement votre connexion. Arrêt du run, on garde "
+                        "les résultats obtenus. Attendez quelques heures (idéalement jusqu'à demain) avant de relancer.")
+                    break
                 continue
+            erreurs_suite = 0
             if dispo is None:
                 record(t["id"], erreur_verif="indéterminé : aucun marqueur de disponibilité dans la page")
                 log("    -> indéterminé (non enregistré comme vérifié)")
