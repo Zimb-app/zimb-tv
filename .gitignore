@@ -22,3 +22,8 @@ analyse_top10.md
 resumes/
 api/
 f/
+
+# résultats des vérifications locales (verif_prime.py, chercher_exclus_nc.py) : restent sur le PC
+exclus_nc.json
+prime_resultats.json
+*.log

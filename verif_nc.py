@@ -36,6 +36,7 @@ import re
 import os
 import sys
 import time
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -50,9 +51,26 @@ COMPLET_URL = os.environ.get("COMPLET_URL", CATALOGUE_URL.rsplit("/", 1)[0] + "/
 TOKEN_FILE = ROOT / "token.txt"            # alternative à la variable TV_SCRIPT_TOKEN (fichier ignoré par git)
 # Témoin : sur Netflix France mais constaté absent de Netflix NC (29/11/2026). Sert à contrôler la détection.
 TEMOIN = {"id": "tv-74974", "tmdb_id": 74974, "type": "serie", "titre": "Les Sisters", "netflix_id": "81616116"}
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://tsjehdeifdpdzyzzdhup.supabase.co")
-# Clé publique (lecture seule grâce aux règles RLS) : elle peut figurer dans le code.
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_lR_bdtuSZOh6CF4LcfeHZA_XoVrwa0L")
+
+
+def _config_site() -> dict:
+    """Adresse et clé publique de la base, lues dans config.js : le même fichier que le site et api.py,
+    pour n'avoir qu'un seul endroit à changer. Les variables SUPABASE_URL / SUPABASE_KEY l'emportent."""
+    try:
+        txt = (ROOT / "config.js").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    lire = lambda k: (m.group(1) if (m := re.search(k + r'\s*:\s*"([^"]+)"', txt)) else None)
+    return {"url": lire("supabaseUrl"), "key": lire("supabaseKey")}
+
+
+_CONFIG = _config_site()
+SUPABASE_URL = os.environ.get("SUPABASE_URL") or _CONFIG.get("url") or ""
+# Clé publique (lecture seule grâce aux règles RLS), la même que celle du site.
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or _CONFIG.get("key") or ""
+if not SUPABASE_URL or not SUPABASE_KEY:
+    sys.exit("Adresse ou clé de la base introuvables : config.js doit être à côté de verif_nc.py "
+             "(ou définissez SUPABASE_URL et SUPABASE_KEY).")
 TABLE = "tv_verifications"
 FIELDS = ("netflix_id", "verifie_nc", "disponible_nc", "date_verification", "wikidata_tente_le", "erreur_verif")
 
@@ -240,12 +258,29 @@ MAX_BYTES = 1536 * 1024
 STATS = {"pages": 0, "transfere": 0, "lu": 0}
 
 
-def read_head(r: requests.Response, netflix_id: str) -> tuple[bool | None, int]:
+def iter_page(r: requests.Response, recu: list[int]):
+    """Morceaux décompressés de la page ; recu[0] compte les octets réellement reçus (compressés).
+    (urllib3 ne compte pas les octets reçus quand Netflix envoie la page en « chunked ».)"""
+    enc = (r.headers.get("Content-Encoding") or "").lower()
+    if enc not in ("gzip", "deflate"):
+        for chunk in r.iter_content(chunk_size=16384):
+            recu[0] += len(chunk)
+            yield chunk
+        return
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS if enc == "gzip" else zlib.MAX_WBITS)
+    for raw in r.raw.stream(16384, decode_content=False):
+        recu[0] += len(raw)
+        out = d.decompress(raw)
+        if out:
+            yield out
+
+
+def read_head(r: requests.Response, netflix_id: str, recu: list[int]) -> tuple[bool | None, int]:
     """Lit la page par morceaux jusqu'à trouver un marqueur de disponibilité (voir plus haut),
     ou jusqu'à MAX_BYTES. Renvoie (True / False / None si indéterminé, octets lus)."""
     tail = ""
     lu = 0
-    for chunk in r.iter_content(chunk_size=16384):
+    for chunk in iter_page(r, recu):
         lu += len(chunk)
         window = (tail + chunk.decode("utf-8", errors="ignore")).lower()
         if any(m in window for m in ABSENT_MARKERS):
@@ -268,13 +303,11 @@ def check_netflix(s: requests.Session, netflix_id: str, verbose: bool) -> tuple[
         final = r.url
         status = r.status_code
         decision, lu = None, 0
+        recu = [0]
         page_titre = f"/title/{netflix_id}" in final
         if status == 200 and page_titre:
-            decision, lu = read_head(r, netflix_id)
-        try:
-            transfere = r.raw.tell() or lu  # octets reçus (compressés) ; 0 avec certaines versions -> octets lus
-        except Exception:
-            transfere = lu
+            decision, lu = read_head(r, netflix_id, recu)
+        transfere = recu[0]   # octets réellement reçus (page gzip : ~6x moins que la page décompressée)
     STATS["pages"] += 1
     STATS["lu"] += lu
     STATS["transfere"] += transfere
@@ -381,6 +414,75 @@ def select_titles(titres: list[dict], limit: int, recheck_days: int) -> list[dic
     return (jamais + anciens)[:limit]
 
 
+def _question(texte: str, defaut: str = "") -> str:
+    rep = input(f"{texte}{f' [{defaut}]' if defaut else ''} : ").strip()
+    return rep or defaut
+
+
+def _oui(texte: str, defaut: bool = True) -> bool:
+    rep = _question(texte + (" (O/n)" if defaut else " (o/N)")).lower()
+    return defaut if not rep else rep.startswith(("o", "y"))
+
+
+def assistant(args: argparse.Namespace) -> None:
+    """Assistant pas à pas : remplit args à partir des réponses, puis le run se déroule normalement."""
+    print("\n=== Vérification Netflix NC — assistant ===\n"
+          "Netflix choisit le catalogue d'après l'adresse IP : coupez tout VPN avant de continuer.\n")
+
+    # 1) Jeton d'écriture
+    token = os.environ.get("TV_SCRIPT_TOKEN", "").strip() or \
+        (TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else "")
+    if token:
+        print("1. Jeton : trouvé" + (" (token.txt)" if not os.environ.get("TV_SCRIPT_TOKEN") else "") + ".")
+    else:
+        print("1. Jeton : aucun. Sans jeton, rien n'est enregistré (simple essai).\n"
+              "   Pour en obtenir un : https://tv.zimb.app/verif.html -> connexion -> « Jeton pour le script ».")
+        import getpass
+        token = getpass.getpass("   Collez le jeton (rien ne s'affiche, Entrée pour un simple essai) : ").strip()
+        if token:
+            os.environ["TV_SCRIPT_TOKEN"] = token
+            if _oui("   Le garder dans token.txt pour les prochains runs ?"):
+                TOKEN_FILE.write_text(token, encoding="utf-8")
+                print(f"   Enregistré dans {TOKEN_FILE} (ignoré par git).")
+    if not token:
+        args.dry_run = True
+    elif not args.dry_run:
+        args.dry_run = not _oui("   Enregistrer les résultats dans la base ?")
+
+    # 2) Quels titres
+    print("\n2. Titres à vérifier :\n"
+          "   1) les listes du site (nouveautés, à l'affiche, à venir, incontournables : ~175 titres)\n"
+          "   2) tout le catalogue Netflix France relevé (~11 000 titres, les plus populaires d'abord)")
+    args.tout = _question("   Choix", "2" if args.tout else "1") == "2"
+
+    # 3) Combien et à quel rythme
+    defaut_limit = 400 if args.tout else 40
+    while True:
+        try:
+            args.limit = int(_question("\n3. Nombre de titres à tester sur Netflix pendant ce run", str(defaut_limit)))
+            break
+        except ValueError:
+            print("   Entrez un nombre.")
+    print("\n4. Rythme :\n   1) prudent : 3 à 7 s entre deux titres (conseillé)\n   2) rapide : 1 à 3 s (risque d'être limité par Netflix)")
+    args.pause = [1.0, 3.0] if _question("   Choix", "1") == "2" else [3.0, 7.0]
+    try:
+        args.lot = max(0, int(_question("\n5. Enregistrer dans la base tous les combien de titres", str(args.lot or 10))))
+    except ValueError:
+        pass
+
+    # Récapitulatif
+    par_titre = 2 + sum(args.pause) / 2 + 22 / 20     # requête + pause + longue pause tous les 20 titres
+    minutes = args.limit * par_titre / 60
+    print(f"\nRécapitulatif : {args.limit} titres {'(catalogue complet)' if args.tout else '(listes du site)'}, "
+          f"pause {args.pause[0]:g}-{args.pause[1]:g} s, "
+          f"{'enregistrement tous les ' + str(args.lot) + ' titres' if not args.dry_run else 'SIMPLE ESSAI, rien enregistré'}.\n"
+          f"Durée estimée : ~{minutes:.0f} min (+ recherche Wikidata), ~{args.limit * 70 / 1024:.0f} Mo de données. "
+          "Ctrl+C arrête proprement en gardant ce qui est déjà enregistré.")
+    if not _oui("Lancer ?"):
+        sys.exit("Annulé.")
+    print()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=40, help="titres testés sur Netflix par run (défaut 40)")
@@ -398,8 +500,17 @@ def main() -> None:
     ap.add_argument("--sans-controle", action="store_true", help="ne pas faire le contrôle avec le titre témoin")
     ap.add_argument("--sonde", nargs="+", metavar="ID_NETFLIX",
                     help="diagnostic : télécharge ces pages titre en entier et affiche les mots révélateurs, puis s'arrête")
+    ap.add_argument("--lot", type=int, default=10,
+                    help="enregistrer dans la base tous les N titres testés (défaut 10 ; 0 = seulement à la fin)")
+    ap.add_argument("--assistant", action="store_true",
+                    help="questions pas à pas : jeton, titres à vérifier, nombre, rythme, puis lancement")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
+    if args.assistant:
+        try:
+            assistant(args)
+        except (KeyboardInterrupt, EOFError):
+            sys.exit("\nAnnulé.")
     if args.sonde:
         sonde(args.sonde)
         return
@@ -437,14 +548,52 @@ def main() -> None:
         updates.setdefault(tid, {}).update(fields)
         by_id[tid].update(fields)
 
+    totaux = {"fiches": 0, "dispo": 0, "absent": 0}
+
+    def flush(motif: str = "") -> None:
+        """Enregistre dans la base ce qui a été obtenu depuis le dernier envoi (validation progressive)."""
+        if not updates:
+            return
+        if args.dry_run:
+            totaux["fiches"] += len(updates)
+            log(f"  >> (essai) {len(updates)} fiches auraient été enregistrées{motif}")
+            if args.verbose:
+                print(json.dumps(updates, ensure_ascii=False, indent=2))
+            updates.clear()
+            return
+        rows = []
+        for tid in updates:
+            t = by_id[tid]
+            row = {"id": tid, "tmdb_id": t["tmdb_id"], "type": t["type"], "titre": t.get("titre")}
+            row.update({k: t.get(k) for k in FIELDS})
+            row["verifie_nc"] = bool(row["verifie_nc"])
+            rows.append(row)
+        n = save_supabase(rows, token)
+        totaux["fiches"] += n
+        totaux["dispo"] += sum(1 for tid in updates if updates[tid].get("disponible_nc") is True)
+        totaux["absent"] += sum(1 for tid in updates if updates[tid].get("disponible_nc") is False)
+        updates.clear()
+        log(f"  >> Base : {n} fiches enregistrées{motif} — total du run : {totaux['fiches']} "
+            f"({totaux['dispo']} disponibles, {totaux['absent']} absentes)")
+
     try:
         # 1) Identifiants Netflix manquants -> Wikidata
         retry_cutoff = (date.today() - timedelta(days=args.wikidata_retry_days)).isoformat()
         sans_id = [t for t in titres if not t.get("netflix_id")
                    and (t.get("wikidata_tente_le") or "") < retry_cutoff]
-        if args.tout:   # en mode complet : juste de quoi remplir ce passage (~60 % des titres ont un ID Wikidata)
-            pas_faits = [t for t in sans_id if not t.get("verifie_nc")]
-            sans_id = pas_faits[: max(200, args.limit * 3)]
+        if args.tout:
+            # Mode complet : les listes du site toujours, et du catalogue complet seulement ce qui manque pour
+            # remplir ce passage. Les identifiants trouvés aux runs précédents sont en base : s'il y a déjà assez
+            # de titres prêts à tester, on ne réinterroge pas Wikidata.
+            site = [t for t in sans_id if t["id"] in connus]
+            prets = len(select_titles([t for t in titres if t.get("netflix_id")], 10 ** 9, args.recheck_days))
+            besoin = args.limit - prets
+            pas_faits = [t for t in sans_id if t["id"] not in connus and not t.get("verifie_nc")]
+            complement = pas_faits[: max(100, besoin * 2)] if besoin > 0 else []   # ~85 % ont un ID Wikidata
+            if besoin <= 0:
+                log(f"Wikidata : {prets} titres ont déjà leur identifiant Netflix et attendent d'être testés, "
+                    "pas de nouvelle recherche dans le catalogue complet")
+            sans_id = site + complement
         if sans_id:
             log(f"Wikidata : recherche de {len(sans_id)} identifiants Netflix…")
             found = wikidata_netflix_ids(sans_id)
@@ -454,6 +603,7 @@ def main() -> None:
                     record(t["id"], wikidata_tente_le=today, netflix_id=found[t["id"]])
                 else:
                     record(t["id"], wikidata_tente_le=today)
+            flush(" (identifiants Wikidata)")
 
         # 2) Test de disponibilité sur netflix.com/nc
         candidats = [t for t in titres if t.get("netflix_id")]
@@ -485,6 +635,8 @@ def main() -> None:
                 continue
             record(t["id"], verifie_nc=True, disponible_nc=dispo, date_verification=today, erreur_verif=None)
             log(f"    -> {'DISPONIBLE' if dispo else 'indisponible'} en NC")
+            if args.lot and (i + 1) % args.lot == 0:
+                flush(f" ({i + 1}/{len(a_tester)} titres testés)")
             if i and i % 15 == 0:
                 s = new_netflix_session()  # change de User-Agent de temps en temps
     except KeyboardInterrupt:
@@ -493,23 +645,14 @@ def main() -> None:
         if STATS["pages"]:
             log(f"Données : {STATS['pages']} pages, {STATS['transfere'] / 1024:.0f} Ko reçus "
                 f"(~{STATS['transfere'] / STATS['pages'] / 1024:.0f} Ko par titre)")
-        if not updates:
-            log("Rien à enregistrer.")
-        elif args.dry_run:
-            log(f"--dry-run : {len(updates)} fiches auraient été enregistrées.")
-            if args.verbose:
-                print(json.dumps(updates, ensure_ascii=False, indent=2))
+        flush(" (fin du run)")
+        if args.dry_run:
+            log(f"--dry-run : {totaux['fiches']} fiches auraient été enregistrées.")
+        elif totaux["fiches"]:
+            log(f"Terminé : {totaux['fiches']} fiches enregistrées ({totaux['dispo']} disponibles en NC, "
+                f"{totaux['absent']} absentes). Visible sur https://tv.zimb.app")
         else:
-            rows = []
-            for tid in updates:
-                t = by_id[tid]
-                row = {"id": tid, "tmdb_id": t["tmdb_id"], "type": t["type"], "titre": t.get("titre")}
-                row.update({k: t.get(k) for k in FIELDS})
-                row["verifie_nc"] = bool(row["verifie_nc"])
-                rows.append(row)
-            n = save_supabase(rows, token)
-            dispo = sum(1 for r in rows if r["disponible_nc"] is True)
-            log(f"Supabase : {n} fiches enregistrées ({dispo} disponibles en NC)")
+            log("Rien à enregistrer.")
 
 
 if __name__ == "__main__":
