@@ -445,10 +445,17 @@ def apply_details(entry: dict, data: dict) -> None:
         entry["recence"] = {"motif": "film", "date": data.get("release_date") or entry.get("date_sortie")}
     else:
         last = data.get("last_episode_to_air") or {}
+        nxt = data.get("next_episode_to_air") or {}
         entry["recence"] = {
             "motif": "serie", "date": data.get("first_air_date") or entry.get("date_sortie"),
             "saison": last.get("season_number"), "episode": last.get("episode_number"),
             "dernier_episode": last.get("air_date"), "nb_saisons": data.get("number_of_seasons"),
+            # chaque saison (hors épisodes spéciaux, saison 0) : numéro, date du premier épisode, nombre d'épisodes
+            "saisons": [{"numero": x["season_number"], "date": x.get("air_date"), "episodes": x.get("episode_count")}
+                        for x in data.get("seasons") or [] if (x.get("season_number") or 0) >= 1],
+            # prochain épisode annoncé (date, saison, épisode), ou None
+            "prochain": ({"date": nxt.get("air_date"), "saison": nxt.get("season_number"), "episode": nxt.get("episode_number")}
+                         if nxt.get("air_date") else None),
         }
 
 
@@ -599,7 +606,9 @@ def main() -> None:
 
     # 4) Ne garder que la fenêtre affichée, puis détails + plateformes de chaque titre
     merged = {k: t for k, t in merged.items() if (t.get("date_ajout") or "") >= archive_from}
-    a_detailler = [t for t in merged.values() if "recence" not in t or t.get("date_ajout") == today]
+    # les séries relevées avant l'ajout de la liste des saisons sont redétaillées une fois
+    a_detailler = [t for t in merged.values() if "recence" not in t or t.get("date_ajout") == today
+                   or (t["type"] == "serie" and "saisons" not in t["recence"])]
     for entry, data in zip(a_detailler, _pool.map(lambda t: _safe_details(t), a_detailler)):
         entry.setdefault("trouve_via", ["Netflix"])
         if data:
