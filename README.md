@@ -160,6 +160,15 @@ Options :
 | `-v` | Affiche le détail des requêtes. |
 
 **Automatiser :**
+- **Windows (Planificateur de tâches)** : `verif_auto.cmd` lance le script sans fenêtre à fermer et écrit le
+  journal dans `verif_nc.log`. Pour un lancement chaque soir à 20 h, ouvrez une invite de commandes dans le dossier
+  du script et tapez :
+  ```
+  schtasks /create /tn "Zimb verif Netflix NC" /sc daily /st 20:00 /tr "\"%CD%\verif_auto.cmd\""
+  ```
+  Par défaut : `--tout --limit 400` (environ 2 h). Le PC doit être allumé et connecté en NC, sans VPN.
+  Pour tester tout de suite : `schtasks /run /tn "Zimb verif Netflix NC"` ; pour supprimer :
+  `schtasks /delete /tn "Zimb verif Netflix NC" /f`.
 - **Cron (Linux, macOS, Termux avec `cronie`)** :
   ```
   40 9 * * * TV_SCRIPT_TOKEN=tvnc_… python ~/verif_nc.py >> ~/verif_nc.log 2>&1
