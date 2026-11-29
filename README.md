@@ -120,11 +120,17 @@ Au démarrage, le script **teste un titre témoin** absent de Netflix NC (« Les
 | `verif_nc.cmd` | 40 titres des listes du site (ajouts, à l'affiche, archive, incontournables) |
 | `verif_nc.cmd --limit 200` | 200 titres |
 | `verif_nc.cmd --tout --limit 500` | inclut **tout le catalogue Netflix France** (~11 000 titres), les plus populaires d'abord |
-| `verif_nc.cmd --pause 2 4` | pauses plus courtes entre deux titres (défaut 3 à 7 s) |
+| `verif_nc.cmd --pause 5 10` | pauses plus courtes entre deux titres (défaut 8 à 15 s) |
+| `verif_nc.cmd --max-jour 300` | plafond de titres testés par jour, tous runs confondus (défaut 400) |
 | `verif_nc.cmd --dry-run -v` | teste sans rien enregistrer, avec le détail |
 
-Comptez ~5 s par titre : 500 titres ≈ 45 min. Le script reprend là où il s'est arrêté (titres jamais vérifiés
-d'abord), donc plusieurs soirées suffisent pour tout le catalogue. Les résultats sont re-testés après 30 jours.
+Comptez ~18 s par titre (~200 titres par heure) et au plus **400 titres par jour** : au-delà, Netflix finit par
+limiter la connexion (erreurs HTTP 500, code NSES-UHX dans le navigateur), y compris pour votre propre usage.
+Le script reprend là où il s'est arrêté (titres jamais vérifiés d'abord), donc quelques jours suffisent pour tout
+le catalogue. Les résultats sont re-testés après 30 jours.
+
+Protections : une erreur HTTP 500 isolée est retentée une fois après ~1 min ; après 3 erreurs d'affilée (ou 8 dans
+le run), le script s'arrête en gardant ce qui est déjà enregistré. Attendez alors quelques heures avant de relancer.
 
 ## Vérification en ligne de commande (`verif_nc.py`)
 
@@ -145,6 +151,8 @@ Options :
 | Option | Effet |
 |---|---|
 | `--limit N` | Titres testés par run (défaut 40). |
+| `--max-jour N` | Titres testés par jour au maximum, tous runs confondus (défaut 400). |
+| `--pause MIN MAX` | Pause aléatoire entre deux titres, en secondes (défaut 8 15). |
 | `--recheck-days N` | Re-tester un titre après N jours (défaut 30). |
 | `--max-kb N` | Ko lus au maximum par page Netflix (défaut 64). |
 | `--dry-run` | Teste sans rien enregistrer. C'est le mode utilisé automatiquement si `TV_SCRIPT_TOKEN` est absent. |
