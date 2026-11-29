@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Streaming NC</title>
+<meta name="theme-color" content="#FFFCF0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100F0F" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Nouveautés des plateformes de streaming, et disponibilité Netflix vérifiée en Nouvelle-Calédonie">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Mise en page : un programme télé imprimé (inspiré de sites faits main : Low-tech Magazine, gwern.net, susam.net, Flexoki) — manchette en capitales, filets noirs, entrées listées sur une colonne de lecture
+   avec une colonne de marge (note, ×N, tampon NC), archive en liste-tableau réglée, barre d'état fixe en bas. */
+:root {
+  --paper: #FFFCF0;
+  --ink: #100F0F;
+  --grey: #6F6E69;
+  --faint: #E6E4D9;
+  --red: #AF3029;
+  --green: #66800B;
+  --ochre: #AD8301;
+  --blue: #205EA6;
+  /* aplats des affiches : identiques dans les deux thèmes, comme une impression */
+  --p-red: #AF3029; --p-green: #66800B; --p-ochre: #AD8301; --p-blue: #205EA6; --p-paper: #FFFCF0; --p-ink: #100F0F;
+  --serif: "EB Garamond", "Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
+    --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
+  --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+/* fond aussi sur html : sinon, quand la barre d'adresse du téléphone se replie ou que la page rebondit, la zone sous la barre d'état apparaît en blanc */
+html { background: var(--paper); }
+body { background: var(--paper); color: var(--ink); font: 18px/1.45 var(--serif); font-variant-numeric: oldstyle-nums; padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
+.caps { text-transform: uppercase; letter-spacing: 1px; font-size: .72rem; }
+.sc { font-variant-caps: all-small-caps; letter-spacing: .04em; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Manchette */
+header .wrap { padding-block: 26px 0; }
+.kicker { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
+h1 { margin: 0 0 0 -.05em; font-weight: 400; text-transform: uppercase; line-height: .95; letter-spacing: -.01em; font-size: clamp(2.6rem, 1.2rem + 5.6vw, 5.6rem); overflow-wrap: anywhere; }
+.meta { margin: 14px 0 0; font-style: italic; color: var(--grey); font-size: 1rem; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.meta b { font-weight: 400; font-style: normal; color: var(--ink); }
+
+/* Barre collante : onglets + filtres en texte */
+.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.controls .wrap { display: grid; gap: 6px; padding-block: 8px 8px; }
+.row1 { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; }
+.tabs { display: flex; flex-wrap: wrap; }
+.tab { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; color: var(--grey); padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) no-repeat 50% 100% / 0 2px; transition: background-size .25s ease, color .2s; }
+.tab:not(:last-child)::after { content: "|"; color: var(--grey); margin: 0 .7em; display: inline-block; }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab[aria-selected="true"] .lbl { background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 2px; }
+.tab .lbl { background: linear-gradient(currentColor, currentColor) no-repeat 50% 100% / 0 2px; transition: background-size .25s ease; padding-bottom: 2px; }
+.tab:hover .lbl { background-size: 100% 2px; }
+.tab { background: none; }
+.tab .n { font-family: var(--mono); font-size: .78rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.search { flex: 0 1 340px; display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--ink); min-width: 0; }
+.search label { color: var(--grey); }
+.search input { flex: 1; min-width: 0; border: 0; background: none; padding: 3px 0; font-size: 1rem; font-style: italic; outline: none; }
+.search:focus-within { border-bottom-width: 2px; margin-bottom: -1px; }
+.frow { display: flex; flex-wrap: wrap; gap: 2px 28px; align-items: baseline; }
+.fgroup { display: flex; flex-wrap: wrap; gap: 0 2px; align-items: baseline; min-width: 0; }
+.fgroup > .k { color: var(--grey); margin-right: 8px; }
+.opt { text-transform: uppercase; letter-spacing: 1px; font-size: .74rem; color: var(--grey); padding: 1px 0; }
+.opt:not(:last-child)::after { content: "|"; margin: 0 .55em; color: var(--faint); }
+.opt:hover { color: var(--ink); }
+.opt[aria-pressed="true"] { color: var(--ink); }
+.opt[aria-pressed="true"] .l { text-decoration: underline 2px; text-underline-offset: 4px; }
+.opt .arr { font-family: var(--mono); letter-spacing: 0; }
+.opt .c { font-family: var(--mono); letter-spacing: 0; font-size: .68rem; }
+.mobile-sel { display: none; }
+
+/* Programme du jour */
+main .wrap { padding-block: 0 36px; }
+.prog { display: grid; grid-template-columns: 1fr 1fr; }
+.entry { display: grid; grid-template-columns: 116px minmax(0, 1fr) 92px; gap: 0 18px; padding: 20px 0; border-bottom: 1px solid var(--ink); min-width: 0; }
+@media (min-width: 861px) {
+  .prog > .entry:nth-child(even of .entry:not(.une)) { padding-left: 22px; }
+  .prog > .entry:nth-child(odd of .entry:not(.une)) { padding-right: 22px; border-right: 1px solid var(--ink); }
+}
+.entry .text { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.t { margin: 0; font-weight: 400; font-size: 1.75rem; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.sub { margin: 0; font-style: italic; color: var(--grey); font-size: .98rem; }
+.plats { margin: 0; font-variant-caps: all-small-caps; letter-spacing: .05em; font-size: 1.02rem; line-height: 1.35; }
+.plat { color: var(--ink); text-decoration: none; }
+.plat:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
+.plat.nf { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
+.plat sup { font-family: var(--mono); font-variant-caps: normal; font-size: .58rem; color: var(--grey); margin-left: 1px; }
+.dotsep { color: var(--grey); margin: 0 .35em; }
+.tags { margin: 0; font-size: .92rem; color: var(--grey); }
+.tags .og { color: var(--red); font-variant-caps: all-small-caps; letter-spacing: .06em; font-size: 1.05rem; margin-right: .4em; }
+.resume { margin: 2px 0 0; max-width: 40em; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.open .resume { -webkit-line-clamp: unset; }
+.resume.none { font-style: italic; color: var(--grey); }
+.more { align-self: flex-start; font-style: italic; color: var(--ink); border-bottom: .15em dotted var(--ink); line-height: 1.15; font-size: .95rem; }
+.links { margin: 6px 0 0; font-size: .74rem; text-transform: uppercase; letter-spacing: 1px; }
+.links a { text-decoration: none; border-bottom: 1px solid var(--faint); }
+.links a:hover { border-bottom-color: var(--ink); }
+.links a + a::before { content: "·"; margin: 0 .6em; color: var(--grey); display: inline-block; }
+.margin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.note { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.x { font-style: italic; font-size: 1.15rem; color: var(--grey); }
+.x span { font-family: var(--mono); font-style: normal; font-size: .82rem; }
+.stamp { display: inline-block; border: 1px solid currentColor; padding: 1px 5px 0; text-transform: uppercase; letter-spacing: 1px; font-size: .64rem; line-height: 1.5; white-space: nowrap; }
+.stamp i { font-style: normal; margin-right: 3px; font-family: var(--mono); letter-spacing: 0; }
+.s-ok { color: var(--green); } .s-ko { color: var(--red); } .s-wait { color: var(--ochre); }
+
+/* Affiche imprimée : aplat + trame */
+.poster { position: relative; aspect-ratio: 2 / 3; max-width: 100%; overflow: hidden; color: var(--p-paper); background-color: var(--pc);
+  background-image: radial-gradient(circle at center, rgb(16 15 15 / .55) 0 1.1px, transparent 1.4px), repeating-linear-gradient(-45deg, rgb(16 15 15 / .18) 0 1px, transparent 1px 5px);
+  background-size: 5px 5px, auto; background-blend-mode: multiply, hard-light; }
+.poster::after { content: ""; position: absolute; inset: 0; background: var(--pc); mix-blend-mode: multiply; opacity: .35; }
+.poster .pt { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 9px; font-size: 1.02rem; line-height: 1; overflow-wrap: anywhere; text-wrap: balance; }
+.poster .pk { position: absolute; z-index: 1; left: 8px; top: 7px; right: 8px; text-transform: uppercase; letter-spacing: 1px; font-size: .5rem; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+
+/* À la une */
+.entry.une { grid-column: 1 / -1; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) 110px; gap: 0 32px; padding-block: 26px 28px; border-bottom: 2px solid var(--ink); }
+.une .poster { aspect-ratio: 4 / 5; }
+.une .poster .pt { font-size: clamp(1.6rem, 1rem + 2.2vw, 2.8rem); left: 16px; right: 16px; bottom: 16px; }
+.une .poster .pk { font-size: .66rem; left: 16px; right: 16px; top: 14px; }
+.une .t { font-size: clamp(2.2rem, 1.2rem + 3vw, 3.6rem); line-height: .98; }
+.une .eyebrow { color: var(--red); }
+.une .resume { font-size: 1.14rem; -webkit-line-clamp: 7; }
+.une .resume::first-letter { float: left; font-size: 3.9em; line-height: .82; padding: 4px 8px 0 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: 1px; font-size: .72rem; color: var(--grey); }
+
+/* Archive : liste-tableau */
+.day { grid-column: 1 / -1; margin: 26px 0 0; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: .9rem; display: flex; justify-content: space-between; gap: 10px; }
+.day span { color: var(--grey); font-size: .78rem; }
+.tablehead, .arow { display: grid; grid-template-columns: 13% minmax(0, 44%) minmax(0, 27%) 16%; gap: 0 14px; }
+.tablehead { margin-top: 18px; padding: 4px 0; border-top: 3px double var(--ink); border-bottom: 1px solid var(--ink); color: var(--grey); }
+.arow { padding: 10px 0 8px; border-bottom: 1px solid var(--faint); border-bottom-width: 1px; transition: border-color .1s; align-items: baseline; }
+.arow:hover { border-bottom: 2px solid var(--ink); padding-bottom: 7px; }
+.arow .d { color: var(--grey); font-size: .9rem; }
+.arow .t { font-size: 1.35rem; }
+.arow .ttl { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.arow .sub { font-size: .9rem; }
+.arow .resume { font-size: .98rem; }
+.arow .plats { font-size: .95rem; }
+.arow .ncc { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tablefoot { border-bottom: 3px double var(--ink); }
+
+/* Pagination, état vide */
+.more-row { grid-column: 1 / -1; padding: 24px 0 4px; text-align: center; }
+.btn { border: 1px solid var(--ink); padding: 8px 18px 7px; text-transform: uppercase; letter-spacing: 1px; font-size: .78rem; color: var(--ink); }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn .num { letter-spacing: 0; }
+.empty { grid-column: 1 / -1; padding: 56px 0 64px; border-bottom: 2px solid var(--ink); max-width: 40em; }
+.empty h2 { margin: 0 0 10px; font-weight: 400; font-size: clamp(2rem, 1.2rem + 3vw, 3.2rem); line-height: .98; text-transform: uppercase; }
+.empty p { margin: 0 0 22px; font-style: italic; color: var(--grey); }
+
+/* Pied de page */
+footer .wrap { padding-block: 18px 30px; font-size: .95rem; color: var(--grey); display: grid; gap: 4px; }
+footer p { margin: 0; max-width: 46em; }
+footer .tmdb { color: var(--ink); }
+
+/* Barre d'état */
+.status { position: fixed; left: 0; right: 0; bottom: 0; box-shadow: 0 40px 0 var(--paper); z-index: 9; background: var(--paper); border-top: 2px solid var(--ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.status .wrap { overflow-x: auto; white-space: nowrap; padding-block: 7px; font-size: .9rem; scrollbar-width: none; }
+.status .wrap::-webkit-scrollbar { display: none; }
+.status b { font-weight: 400; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.status .sep { color: var(--grey); margin: 0 .5em; }
+.status .lab { text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey); margin-right: .5em; }
+
+@media (max-width: 860px) {
+  .prog { grid-template-columns: 1fr; }
+  .entry.une { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .une .margin { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 6px 12px; margin-top: 10px; }
+}
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  header .wrap { padding-block: 18px 0; }
+  .meta { font-size: .92rem; }
+  .row1 { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tab { font-size: .92rem; }
+  .tab:not(:last-child)::after { margin: 0 .45em; }
+  .search { flex-basis: auto; }
+  .frow .fgroup.desk { display: none; }
+  .mobile-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mobile-sel label { display: grid; min-width: 0; color: var(--grey); font-size: .9rem; line-height: 1.1; }
+  .mobile-sel select { color: var(--ink); width: 100%; min-width: 0; appearance: none; -webkit-appearance: none; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 2px 14px 2px 0; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 4px 4px; background-position: calc(100% - 6px) 55%, calc(100% - 2px) 55%; background-repeat: no-repeat; }
+  .entry, .entry.une { grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; padding: 16px 0; }
+  .entry .margin, .une .margin { grid-column: 2; grid-row: 1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 4px 10px; margin: 0 0 6px; text-align: left; }
+  .entry .text { grid-column: 2; }
+  .entry .poster { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  .t { font-size: 1.45rem; }
+  .entry.une { grid-template-columns: 1fr; }
+  .une .poster { grid-row: auto; aspect-ratio: 3 / 2; max-height: none; }
+  .une .margin, .une .text { grid-column: 1; grid-row: auto; }
+  .une .margin { margin-top: 12px; }
+  .une .t { font-size: 2.3rem; }
+  .poster .pt { font-size: .9rem; left: 6px; right: 6px; bottom: 6px; }
+  .poster .pk { display: none; }
+  .une .poster .pk { display: block; }
+  .tablehead { display: none; }
+  .arow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ttl ncc" "pl pl"; gap: 4px 12px; }
+  .arow .d { display: none; }
+  .arow .ttl { grid-area: ttl; } .arow .ncc { grid-area: ncc; } .arow .plats { grid-area: pl; }
+  .status .wrap { font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tab, .tab .lbl { transition: none; } }
+
+/* Vraies affiches TMDB : l'image recouvre l'aplat (qui reste visible tant qu'elle charge ou si elle manque) */
+a.poster { display: block; text-decoration: none; }
+.t a { text-decoration: none; }
+.t a:hover { text-decoration: underline 1px; text-underline-offset: 4px; }
+.poster img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; display: block; }
+.poster.has-img::after { display: none; }
+@media (max-width: 600px) { .une .poster img { object-position: center 30%; } }
+.poster.has-img .pt, .poster.has-img .pk { visibility: hidden; }
+/* Menu déroulant à cases à cocher : genres, thèmes, langue d'origine */
+.gdrop { position: relative; }
+.gbtn .l { text-decoration: none; }
+.gbtn::after { content: none !important; }
+.gbtn[aria-expanded="true"] .l, .gbtn.on .l { text-decoration: underline 2px; text-underline-offset: 4px; }
+.gbtn.on { color: var(--ink); }
+.gpanel { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(720px, calc(100vw - 32px)); max-height: 62vh; overflow: auto;
+  background: var(--paper); border: 2px solid var(--ink); padding: 10px 14px 12px; }
+.gpanel h3 { margin: 12px 0 6px; font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey);
+  border-bottom: 1px solid var(--ink); padding-bottom: 3px; display: flex; justify-content: space-between; }
+.gpanel h3:first-child { margin-top: 0; }
+.gpanel .cols { columns: 3 170px; column-gap: 18px; }
+.gpanel label { display: flex; gap: 7px; align-items: baseline; font-size: .95rem; break-inside: avoid; padding: 2px 0; cursor: pointer; line-height: 1.25; }
+.gpanel input { accent-color: var(--ink); margin: 0; transform: translateY(1px); }
+.gpanel .c { font-family: var(--mono); font-size: .66rem; color: var(--grey); margin-left: auto; }
+.gpanel .hint { font-style: italic; color: var(--grey); font-size: .85rem; margin: 0 0 4px; }
+.gfoot { position: sticky; bottom: -12px; background: var(--paper); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin: 12px -14px -12px; padding: 8px 14px 10px; border-top: 1px solid var(--ink); }
+.gfoot .btn { padding: 5px 12px 4px; }
+@media (max-width: 600px) {
+  .gpanel { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 68vh; }
+  .gpanel .cols { columns: 2 130px; }
+}
+.plat .go { font-family: var(--mono); font-size: .62rem; margin-left: 2px; color: var(--grey); font-variant-caps: normal; }
+.motif { text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey); }
+.motif.m-recent { color: var(--red); }
+.motif.m-saison { color: var(--blue); }
+.motif.m-tout { color: var(--ink); }
+.stamp.s-load { color: var(--grey); border-style: dotted; }
+.warn { color: var(--red); font-style: normal; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker caps"><span>Le programme des plateformes</span><span>Nouméa · UTC+11</span></div>
+    <h1>Streaming Nouvelle-Calédonie</h1>
+    <p class="meta" id="meta">Chargement du programme…</p>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="row1">
+      <div class="tabs" role="tablist" aria-label="Période">
+        <button class="tab" role="tab" id="tab-jour" data-view="jour" aria-selected="true"><span class="lbl">Aujourd'hui</span> <span class="n" id="nJour"></span></button>
+        <button class="tab" role="tab" id="tab-affiche" data-view="affiche" aria-selected="false"><span class="lbl">À l'affiche</span> <span class="n" id="nAffiche"></span></button>
+        <button class="tab" role="tab" id="tab-avenir" data-view="avenir" aria-selected="false"><span class="lbl">À venir</span> <span class="n" id="nAvenir"></span></button>
+        <button class="tab" role="tab" id="tab-tout" data-view="tout" aria-selected="false"><span class="lbl">En tout temps</span> <span class="n" id="nTout"></span></button>
+        <button class="tab" role="tab" id="tab-archive" data-view="archive" aria-selected="false"><span class="lbl">Archive 7 jours</span> <span class="n" id="nArchive"></span></button>
+      </div>
+      <div class="search"><label for="q" class="caps">Chercher</label><input id="q" type="search" placeholder="titre, genre, plateforme…"></div>
+    </div>
+    <div class="frow">
+      <div class="fgroup" id="g-type" role="group" aria-label="Type"></div>
+      <div class="fgroup" id="g-nouv" role="group" aria-label="Type d'ajout"></div>
+      <div class="gdrop" id="gdrop">
+        <button type="button" class="opt gbtn" id="gbtn" aria-expanded="false" aria-controls="gpanel"><span class="l">Genres, thèmes, langues</span> <span class="c" id="gcount"></span> <span class="arr">▾</span></button>
+        <div class="gpanel" id="gpanel" hidden></div>
+      </div>
+      <div class="fgroup desk" id="g-statut" role="group" aria-label="Netflix NC"></div>
+      <div class="fgroup desk" id="g-tri" role="group" aria-label="Tri"></div>
+    </div>
+    <div class="frow"><div class="fgroup desk" id="g-plat" role="group" aria-label="Plateforme"></div></div>
+    <div class="mobile-sel">
+      <label><span class="sc">plateforme</span><select id="s-plat"></select></label>
+      <label><span class="sc">netflix nc</span><select id="s-statut"></select></label>
+      <label><span class="sc">tri</span><select id="s-tri"></select></label>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="wrap" id="grid"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="tmdb"><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="12" style="height:12px;width:auto;vertical-align:middle;margin-right:8px"></a>Données films et séries : <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
+    <p>Identifiants Netflix : <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Disponibilité testée depuis une connexion en Nouvelle-Calédonie.</p>
+    <p><a href="verif.html">Vérifier depuis ce navigateur</a></p>
+  </div>
+</footer>
+
+<div class="status" role="status" aria-label="Statistiques"><div class="wrap" id="stats"></div></div>
+
+<script src="config.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const fmtShort = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtStamp = (d) => (d ? new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+
+const STAMP = { ok: ["●", "Dispo NC", "✓ Disponible sur Netflix NC"], ko: ["○", "Pas en NC", "✗ Pas sur Netflix NC"],
+                wait: ["◌", "À vérifier", "? Netflix NC pas encore vérifié"], load: ["…", "Netflix NC", "Vérification en cours de chargement"] };
+const TYPES = [["", "Tout"], ["film", "Films"], ["serie", "Séries"]];
+const STATUTS = [["", "Tout"], ["ok", "● Dispo"], ["ko", "○ Pas en NC"], ["wait", "◌ Non vérifié"]];
+const TRIS = [["ajout", "Ajout récent", "↓"], ["sortie", "Sortie", "↓"], ["note", "Note TMDB", "↓"], ["pop", "Popularité", "↓"], ["titre", "A→Z", "↑"]];
+const POSTER = { "Prime Video": "--p-blue", "Disney+": "--p-blue", "Max": "--p-blue", "Paramount+": "--p-blue", "Apple TV+": "--p-ochre",
+                 "Crunchyroll": "--p-ochre", "Animation Digital Network": "--p-ochre", "Canal+": "--p-green", "SFR Play": "--p-green",
+                 "Molotov TV": "--p-green", "TF1+": "--p-green" };
+const PAGE = 40;                                   // entrées affichées par tranche
+const FILES = { jour: "catalogue_nc.json", affiche: "recents_nc.json", avenir: "avenir_nc.json", tout: "incontournables_nc.json", archive: "archive_nc.json" };
+
+let VIEW = ["#archive", "#affiche", "#avenir", "#tout"].includes(location.hash) ? location.hash.slice(1) : "jour";
+const DATA = { jour: null, affiche: null, avenir: null, tout: null, archive: null };
+const LISTE = (v) => v !== "archive";
+let FULL = null, fullLoading = null;
+const RESUMES = {};                           // résumés du catalogue complet, chargés par petits fichiers
+const shardsLoaded = new Set(), shardsLoading = new Set();
+const resumeShard = (id) => +id.split("-")[1] % 1024;   // même règle que fetch_tmdb.py
+async function loadResumes(list) {
+  const need = [...new Set(list.map((t) => resumeShard(t.id)))].filter((n) => !shardsLoaded.has(n) && !shardsLoading.has(n));
+  if (!need.length) return;
+  need.forEach((n) => shardsLoading.add(n));
+  await Promise.all(need.map(async (n) => {
+    try {
+      const r = await fetch(`resumes/${String(n).padStart(4, "0")}.json`);
+      if (r.ok) Object.assign(RESUMES, await r.json());
+    } catch {}
+    shardsLoading.delete(n); shardsLoaded.add(n);
+  }));
+  if (fullSearch()) render();
+}          // catalogue complet, chargé à la première recherche « en tout temps »
+const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// « En tout temps » : une recherche OU un genre interroge tout le catalogue relevé.
+const fullSearch = () => VIEW === "tout" && (norm(F.q).trim().length >= 2 || F.genres.length > 0);
+const SECTIONS = [["G", "Genres", "genres_liste"], ["T", "Thèmes", "themes_liste"], ["L", "Langue d'origine", "langues_liste"]];
+function sectionOf(name) {
+  for (const [k, , key] of SECTIONS) if ((DATA.jour?.[key] || []).includes(name)) return k;
+  return "G";
+}
+// Cochés dans une même section : l'un OU l'autre ; entre sections : ET.
+function matchGenres(names) {
+  if (!F.genres.length) return true;
+  const by = {};
+  F.genres.forEach((g) => (by[sectionOf(g)] ??= []).push(g));
+  return Object.values(by).every((sel) => sel.some((g) => names.includes(g)));
+}
+function loadFull() {
+  fullLoading ??= fetch(`catalogue_complet.json?v=${Date.now()}`).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then((d) => { FULL = d; })
+    .catch((e) => { FULL = { titres: [], plateformes: [], erreur: e.message }; })
+    .finally(() => { fullLoading = null; render(); showStats(); });
+  return fullLoading;
+}
+// Résultats du catalogue complet, convertis au format des fiches (sans résumé ni genres).
+function fullResults() {
+  const q = norm(F.q).trim();
+  const out = [];
+  for (const [id, titre, annee, note, votes, affiche, bits, gids = []] of FULL.titres) {
+    if (q.length >= 2 && !norm(titre).includes(q)) continue;
+    if (F.genres.length && !matchGenres(gids.map((g) => FULL.genres?.[g]))) continue;
+    if (!q && votes < 50) continue;          // parcours par genre : on écarte les titres quasi inconnus
+    const plateformes = FULL.plateformes.filter((_, i) => bits & (1 << i)).map((nom) => ({ nom, regions: ["FR"] }));
+    const [media, tmdb] = id.split("-");
+    out.push({ id, tmdb_id: +tmdb, type: media === "movie" ? "film" : "serie", titre, date_sortie: annee ? `${annee}-01-01` : null,
+      note_tmdb: note, votes_tmdb: votes, affiche: affiche ? FULL.image + affiche : null, plateformes, complet: true,
+      resume: shardsLoaded.has(+tmdb % 1024) ? RESUMES[id] || "" : undefined,
+      genres: gids.map((g) => FULL.genres?.[g]).filter(Boolean),
+      lien_tmdb: `https://www.themoviedb.org/${media}/${tmdb}` });
+  }
+  // Classement « tous temps » : note pondérée par le nombre de votes, comme les incontournables.
+  const score = (t) => { const m = t.type === "film" ? 3000 : 800, v = t.votes_tmdb; return v / (v + m) * t.note_tmdb + m / (v + m) * 6.8; };
+  return q ? out.sort((a, b) => b.votes_tmdb - a.votes_tmdb) : out.sort((a, b) => score(b) - score(a));
+}      // vues en « page de programme » (l'archive est un tableau)
+const SANS_AJOUT = (v) => v === "affiche" || v === "avenir" || v === "tout";        // chargés à la demande (l'archive seulement si on l'ouvre)
+let shown = PAGE;
+const VERIFS = {};                                 // id -> ligne Supabase, ou null (seulement les titres Netflix de l'onglet ouvert)
+const requested = new Set();
+let dbOk = true;
+const F = { q: "", type: "", nouv: "", plat: "", genres: [], statut: "", tri: "ajout" };
+const NOUVS = [["", "Tout"], ["recent", "Récents"], ["ancien", "Titres plus anciens"], ["saison", "Nouvelles saisons"]];
+const nouvOf = (t) => (t.motif_ajout === "saison" ? "saison" : t.recent === false ? "ancien" : "recent");
+
+const titres = () => DATA[VIEW]?.titres || [];
+const platsOf = (t) => t.plateformes || [{ nom: "Netflix", regions: [] }];
+const isNetflix = (t) => platsOf(t).some((p) => p.nom === "Netflix");
+function statutOf(t) {                             // "na" : pas sur Netflix, la vérification NC ne le concerne pas
+  if (!isNetflix(t) || VIEW === "avenir") return "na";   // pas encore sorti : rien à vérifier
+  if (!(t.id in VERIFS)) return dbOk ? "load" : "wait";
+  const v = VERIFS[t.id];
+  return v && v.verifie_nc && v.disponible_nc === true ? "ok" : v && v.verifie_nc && v.disponible_nc === false ? "ko" : "wait";
+}
+const posterColor = (t) => { const o = platsOf(t).find((p) => p.nom !== "Netflix"); return `var(${o ? POSTER[o.nom] || "--p-green" : "--p-red"})`; };
+
+function save() { try { localStorage.setItem("nc-filtres", JSON.stringify({ type: F.type, nouv: F.nouv, plat: F.plat, genres: F.genres, statut: F.statut, tri: F.tri })); } catch {} }
+function restore() { try { const f = JSON.parse(localStorage.getItem("nc-filtres") || "{}"); for (const k of ["type", "nouv", "plat", "statut", "tri"]) if (typeof f[k] === "string") F[k] = f[k];
+  if (Array.isArray(f.genres)) F.genres = f.genres.filter((g) => typeof g === "string"); } catch {} }
+
+// --------------------------------------------------------------- gabarits
+function stamp(t) {
+  const st = statutOf(t);
+  if (st === "na") return "";
+  const v = VERIFS[t.id];
+  const quand = v?.date_verification ? ` · vérifié le ${fmtDate(v.date_verification)}` : "";
+  return `<span class="stamp s-${st}" title="${esc(STAMP[st][2] + quand)}"><i aria-hidden="true">${STAMP[st][0]}</i>${STAMP[st][1]}</span>`;
+}
+// Lien vers le titre chez la plateforme. Netflix : fiche directe si le numéro Netflix est connu
+// (sur téléphone, le lien ouvre l'application) ; autres plateformes : leur recherche avec le titre.
+const SEARCH_URL = {
+  "Netflix": (q) => `https://www.netflix.com/search?q=${q}`,
+  "Prime Video": (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`,
+  "Disney+": (q) => `https://www.disneyplus.com/search?q=${q}`,
+  "Apple TV+": (q) => `https://tv.apple.com/fr/search?term=${q}`,
+  "Max": (q) => `https://play.hbomax.com/search?q=${q}`,
+  "Paramount+": (q) => `https://www.paramountplus.com/fr/search/?q=${q}`,
+  "Canal+": (q) => `https://www.canalplus.com/recherche/?q=${q}`,
+  "Crunchyroll": (q) => `https://www.crunchyroll.com/fr/search?q=${q}`,
+};
+function platformUrl(nom, t) {
+  const nid = VERIFS[t.id]?.netflix_id;
+  if (nom === "Netflix" && nid) return `https://www.netflix.com/title/${encodeURIComponent(nid)}`;
+  const q = encodeURIComponent(t.titre || "");
+  return SEARCH_URL[nom] ? SEARCH_URL[nom](q) : t.lien_plateformes || `https://www.themoviedb.org/search?query=${q}`;
+}
+// Android : lien « intent » qui ouvre l'application si elle est installée, sinon la page web (repli géré
+// par Android lui-même). iPhone et ordinateur : lien web normal (iOS l'ouvre dans l'app quand elle le gère).
+const APP_PACKAGE = {
+  "Netflix": "com.netflix.mediaclient", "Prime Video": "com.amazon.avod.thirdpartyclient",
+  "Disney+": "com.disney.disneyplus", "Max": "com.wbd.stream", "Paramount+": "com.cbs.ott",
+  "Canal+": "com.canal.android.canal", "Crunchyroll": "com.crunchyroll.crunchyroid",
+  "Apple TV+": "com.apple.atve.androidtv",
+};
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+function appUrl(nom, t) {
+  const web = platformUrl(nom, t);
+  const pkg = APP_PACKAGE[nom];
+  if (!IS_ANDROID || !pkg || !web.startsWith("https://")) return web;
+  return `intent://${web.slice(8)}#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${encodeURIComponent(web)};end`;
+}
+const platsHtml = (t) => `<p class="plats">${platsOf(t).map((p) => {
+  const direct = p.nom === "Netflix" && VERIFS[t.id]?.netflix_id;
+  const quoi = (IS_ANDROID && APP_PACKAGE[p.nom] ? "dans l'application : " : "")
+    + (direct ? "ouvrir la fiche" : SEARCH_URL[p.nom] ? "chercher ce titre" : "voir où regarder");
+  const app = IS_ANDROID && APP_PACKAGE[p.nom];
+  return `<a class="plat${p.nom === "Netflix" ? " nf" : ""}" href="${esc(appUrl(p.nom, t))}"${app ? "" : ` target="_blank"`} rel="noopener"
+  title="${esc(p.nom)}${p.regions?.length ? " · " + esc(p.regions.join(", ")) : ""} — ${quoi} sur ${esc(p.nom)}">${esc(p.nom)}${
+  p.regions?.length === 1 && p.regions[0] !== "FR" ? `<sup>${esc(p.regions[0])}</sup>` : ""}<span class="go" aria-hidden="true">↗</span></a>`;
+}).join('<span class="dotsep" aria-hidden="true">·</span>')}</p>`;
+// Pourquoi ce titre est dans le manifeste : sortie récente, titre plus ancien arrivé, ou nouvelle saison.
+function motifHtml(t) {
+  if (t.complet) return `<span class="motif m-tout">Catalogue · ★ ${esc((t.note_tmdb || 0).toFixed(1))} sur ${esc((t.votes_tmdb || 0).toLocaleString("fr-FR"))} votes</span>`;
+  if (VIEW === "tout") {
+    const y = (t.date_sortie || "").slice(0, 4);
+    return `<span class="motif m-tout">N° ${esc(t.rang)} · ★ ${esc((t.note_tmdb || 0).toFixed(1))} sur ${esc((t.votes_tmdb || 0).toLocaleString("fr-FR"))} votes${y ? ` · ${t.type === "film" ? "film" : "série"} de ${esc(y)}` : ""}</span>`;
+  }
+  if (VIEW === "avenir") {
+    const d = t.date_avenir ? fmtDay(t.date_avenir) : "";
+    const sur = (t.trouve_via || []).length ? ` sur ${esc(t.trouve_via.join(", "))}` : "";
+    if (t.motif_avenir === "saison") return `<span class="motif m-saison">Saison ${esc(t.saison_avenir || "")} · ${esc(d)}${sur}</span>`;
+    if (t.motif_avenir === "serie") return `<span class="motif m-recent">Nouvelle série · ${esc(d)}${sur}</span>`;
+    return `<span class="motif m-recent">Film · ${esc(d)}${sur}</span>`;
+  }
+  if (VIEW === "affiche") {
+    const rec = t.recence || {}, d = t.date_affiche ? fmtShort(t.date_affiche) : "";
+    if (t.motif_affiche === "saison") return `<span class="motif m-saison">Saison ${esc(rec.saison || "")}${d ? ` · épisode du ${esc(d)}` : ""}</span>`;
+    if (t.motif_affiche === "serie") return `<span class="motif m-recent">Nouvelle série${d ? ` · depuis le ${esc(d)}` : ""}</span>`;
+    return `<span class="motif m-recent">${t.type === "film" ? "Sorti" : "Sortie"}${d ? ` le ${esc(d)}` : ""}</span>`;
+  }
+  const sur = (t.ajout_sur || []).length ? ` sur ${esc(t.ajout_sur.join(", "))}` : "";
+  const rec = t.recence || {};
+  if (t.motif_ajout === "saison")
+    return `<span class="motif m-saison">Nouvelle saison ${esc(rec.saison || "")}${rec.dernier_episode ? ` · épisode du ${esc(fmtShort(rec.dernier_episode))}` : ""}</span>`;
+  if (t.recent === false) {
+    const y = (t.date_sortie || "").slice(0, 4);
+    return `<span class="motif m-ancien">Arrivée${sur}${y ? ` · ${t.type === "film" ? "film" : "série"} de ${esc(y)}` : ""}</span>`;
+  }
+  return `<span class="motif m-recent">Nouveauté${sur}</span>`;
+}
+const subHtml = (t) => { const y = (t.date_sortie || "").slice(0, 4); return `${t.type === "film" ? "Film" : "Série"}${y ? ", " + y : ""}${t.titre_original && t.titre_original !== t.titre ? ` — ${esc(t.titre_original)}` : ""}`; };
+const tagsHtml = (t) => { const orig = (t.sources || []).includes("NETFLIX_ORIGINAL"); const g = (t.genres || []).slice(0, 3);
+  return orig || g.length ? `<p class="tags">${orig ? `<span class="og">Netflix Original</span>` : ""}${esc(g.join(", "))}</p>` : ""; };
+const resumeHtml = (t) => (t.complet && t.resume === undefined ? `<p class="resume none">Chargement du résumé…</p>` : t.resume ? `<p class="resume">${esc(t.resume)}</p>${t.resume.length > 160 ? `<button class="more" type="button" aria-expanded="false">Lire la suite</button>` : ""}`
+  : `<p class="resume none">Pas de résumé disponible.</p>`);
+const linksHtml = (t) => { const nid = VERIFS[t.id]?.netflix_id;
+  return `<p class="links"><a href="${esc(t.lien_tmdb)}" target="_blank" rel="noopener">TMDB ↗</a>${
+    nid ? `<a href="https://www.netflix.com/nc/title/${encodeURIComponent(nid)}" target="_blank" rel="noopener">Netflix ↗</a>` : ""}${
+    t.lien_plateformes ? `<a href="${esc(t.lien_plateformes)}" target="_blank" rel="noopener">Où regarder ↗</a>` : ""}</p>`; };
+const marginHtml = (t) => { const n = platsOf(t).length;
+  return `<div class="margin">${t.note_tmdb ? `<span class="note" title="${esc(t.votes_tmdb)} votes TMDB">★ ${t.note_tmdb.toFixed(1)}</span>` : ""}${
+    n > 1 ? `<span class="x" title="Sur ${n} plateformes">×<span>${n}</span></span>` : ""}${stamp(t)}</div>`; };
+
+// Fiche du titre (f/<slug>/) : tous les titres des listes en ont une, pas les résultats du catalogue complet.
+const ficheDe = (t) => t.complet || !t.id ? null : `f/${String(t.id).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "")}/`;
+const titreLien = (t) => { const f = ficheDe(t); return f ? `<a href="${esc(f)}">${esc(t.titre)}</a>` : esc(t.titre); };
+
+function poster(t, une) {
+  const y = (t.date_sortie || "").slice(0, 4);
+  const src = une && t.affiche ? t.affiche.replace("/w342/", "/w500/") : t.affiche;
+  const f = ficheDe(t), balise = f ? "a" : "div";
+  return `<${balise} class="poster${src ? " has-img" : ""}" style="--pc:${posterColor(t)}"${f ? ` href="${esc(f)}" tabindex="-1" aria-hidden="true"` : ""}>
+      <span class="pk">${t.type === "film" ? "Film" : "Série"}${y ? " · " + y : ""}</span><span class="pt">${esc(t.titre)}</span>
+      ${src ? `<picture>${une && t.fond ? `<source media="(max-width: 600px)" srcset="${esc(t.fond)}">` : ""}<img src="${esc(src)}" alt="Affiche de ${esc(t.titre)}" loading="${une ? "eager" : "lazy"}" decoding="async" onerror="this.closest('.poster').classList.remove('has-img');this.parentNode.remove()"></picture>` : ""}
+    </${balise}>`;
+}
+
+function entry(t, une) {
+  return `<article class="entry${une ? " une" : ""}" data-id="${esc(t.id)}">
+    ${poster(t, une)}
+    <div class="text">
+      ${une && VIEW !== "tout" ? `<span class="eyebrow">À la une</span>` : ""}
+      ${motifHtml(t)}
+      <h2 class="t">${titreLien(t)}</h2>
+      <p class="sub">${subHtml(t)}</p>
+      ${platsHtml(t)}${tagsHtml(t)}${resumeHtml(t)}${linksHtml(t)}
+    </div>
+    ${marginHtml(t)}
+  </article>`;
+}
+
+function arow(t) {
+  const n = platsOf(t).length;
+  return `<article class="arow" data-id="${esc(t.id)}">
+    <span class="d">${esc(fmtShort(t.date_ajout))}</span>
+    <div class="ttl">${motifHtml(t)}<h3 class="t">${titreLien(t)}</h3><p class="sub">${subHtml(t)}${t.note_tmdb ? ` · <span class="note">★ ${t.note_tmdb.toFixed(1)}</span>` : ""}</p>${tagsHtml(t)}${resumeHtml(t)}${linksHtml(t)}</div>
+    ${platsHtml(t)}
+    <div class="ncc">${stamp(t)}${n > 1 ? `<span class="x">×<span>${n}</span></span>` : ""}</div>
+  </article>`;
+}
+
+// ----------------------------------------------------------------- liste
+function filtered() {
+  const q = F.q.trim().toLowerCase();
+  if (fullSearch()) {                       // « en tout temps » + recherche : tout le catalogue relevé
+    const res = fullResults().filter((t) => (!F.type || t.type === F.type) &&
+      (!F.plat || (F.plat === "__multi" ? t.plateformes.length > 1 : t.plateformes.some((p) => p.nom === F.plat))) &&
+      (!F.statut || statutOf(t) === F.statut));
+    return F.tri === "ajout" ? res : res.sort({ sortie: (a, b) => (b.date_sortie || "").localeCompare(a.date_sortie || ""),
+      note: (a, b) => b.note_tmdb - a.note_tmdb, pop: (a, b) => b.votes_tmdb - a.votes_tmdb,
+      titre: (a, b) => a.titre.localeCompare(b.titre, "fr") }[F.tri] || (() => 0));
+  }
+  const list = titres().filter((t) =>
+    (!F.type || t.type === F.type) &&
+    matchGenres(t.genres || []) &&
+    (!F.nouv || SANS_AJOUT(VIEW) || nouvOf(t) === F.nouv) &&
+    (!F.plat || (F.plat === "__multi" ? platsOf(t).length > 1 : platsOf(t).some((p) => p.nom === F.plat))) &&
+    (!F.statut || statutOf(t) === F.statut) &&
+    (!q || [t.titre, t.titre_original, ...(t.genres || []), ...platsOf(t).map((p) => p.nom)].join(" ").toLowerCase().includes(q)));
+  const by = {
+    ajout: (a, b) => (b.date_ajout || "").localeCompare(a.date_ajout || "") || (b.popularite || 0) - (a.popularite || 0),
+    sortie: (a, b) => (b.date_sortie || "").localeCompare(a.date_sortie || ""),
+    note: (a, b) => (b.note_tmdb || 0) - (a.note_tmdb || 0) || (b.votes_tmdb || 0) - (a.votes_tmdb || 0),
+    pop: (a, b) => (b.popularite || 0) - (a.popularite || 0),
+    titre: (a, b) => (a.titre || "").localeCompare(b.titre || "", "fr"),
+  }[F.tri] || ((a, b) => 0);
+  if (VIEW === "tout" && F.tri === "ajout") return list.sort((a, b) => (a.rang || 9e9) - (b.rang || 9e9));
+  if (VIEW === "avenir" && F.tri === "ajout") return list.sort((a, b) => (a.date_avenir || "").localeCompare(b.date_avenir || ""));
+  return list.sort(by);
+}
+
+function render() {
+  if (!DATA[VIEW]) { $("#grid").innerHTML = `<div class="empty"><p>Chargement…</p></div>`; return; }
+  if (fullSearch() && !FULL) {
+    $("#grid").innerHTML = `<div class="empty"><h2>Recherche dans tout le catalogue…</h2><p>Chargement des ${esc((DATA.jour?.catalogues ? Object.values(DATA.jour.catalogues).reduce((a, b) => a + b, 0) : 30000).toLocaleString("fr-FR"))} titres relevés (une seule fois).</p></div>`;
+    loadFull();
+    return;
+  }
+  const list = filtered();
+  const visible = list.slice(0, shown), rest = list.length - visible.length;
+  let html = "";
+  if (!list.length) {
+    html = fullSearch() ? `<div class="empty"><h2>Aucun titre ${F.q.trim() ? `« ${esc(F.q.trim())} » ` : ""}${F.genres.length ? `en ${esc(F.genres.join(" + "))} ` : ""}dans le catalogue.</h2><p>${FULL?.erreur ? "Catalogue complet indisponible : " + esc(FULL.erreur) : "La recherche porte sur les titres en français relevés chez les plateformes suivies."}</p></div>`
+      : titres().length
+      ? `<div class="empty"><h2>Aucun titre ne correspond.</h2><p>Modifiez la recherche ou les filtres.</p></div>`
+      : VIEW === "jour"
+        ? (DATA.jour?.reference?.length
+          ? `<div class="empty"><h2>Premier relevé du catalogue</h2><p>Le catalogue complet de ${esc(DATA.jour.reference.join(", "))} vient d'être relevé : il sert de point de départ. Les ajouts apparaîtront à partir du prochain relevé, demain vers 6 h.</p></div>`
+          : `<div class="empty"><h2>Pas encore d'ajout aujourd'hui</h2><p>Le catalogue est relevé chaque matin vers 6 h. Les ajouts de la semaine sont dans l'archive.</p><button class="btn" type="button" data-go="archive">Voir les 7 derniers jours</button></div>`)
+        : VIEW === "affiche" ? `<div class="empty"><h2>Rien à l'affiche pour l'instant.</h2><p>La liste est calculée au prochain relevé.</p></div>`
+        : VIEW === "avenir" ? `<div class="empty"><h2>Aucune sortie annoncée pour l'instant.</h2><p>La liste est calculée au prochain relevé.</p></div>`
+        : VIEW === "tout" ? `<div class="empty"><h2>Les incontournables arrivent.</h2><p>La liste est calculée au prochain relevé du catalogue.</p></div>`
+        : `<div class="empty"><h2>L'archive est vide.</h2></div>`;
+  } else if (fullSearch()) {
+    const quoi = [F.genres.length ? esc(F.genres.join(" + ")) : "", norm(F.q).trim().length >= 2 ? `« ${esc(F.q.trim())} »` : ""].filter(Boolean).join(" · ");
+    html = `<h2 class="day">Tout le catalogue · ${quoi}<span class="num">${list.length.toLocaleString("fr-FR")} titre${list.length > 1 ? "s" : ""}</span></h2>`
+      + `<div class="prog">${visible.map((t) => entry(t, false)).join("")}</div>`;
+    ensureVerifs(visible.filter(isNetflix));
+    loadResumes(visible);
+  } else if (LISTE(VIEW)) {
+    html = `<div class="prog">${visible.map((t, i) => entry(t, i === 0)).join("")}</div>`;
+  } else {
+    const byDay = F.tri === "ajout";
+    const perDay = {}; list.forEach((t) => (perDay[t.date_ajout] = (perDay[t.date_ajout] || 0) + 1));
+    const head = `<div class="tablehead caps"><span>Date</span><span>Titre</span><span>Plateformes</span><span style="text-align:right">Netflix NC</span></div>`;
+    let day = null;
+    html = byDay ? "" : head;
+    for (const t of visible) {
+      if (byDay && t.date_ajout !== day) { day = t.date_ajout; html += `<h2 class="day">${esc(fmtDay(day))}<span class="num">${perDay[day]} titre${perDay[day] > 1 ? "s" : ""}</span></h2>${head}`; }
+      html += arow(t);
+    }
+    html += `<div class="tablefoot"></div>`;
+  }
+  if (rest > 0) html += `<div class="more-row"><button id="more" class="btn" type="button">Voir ${Math.min(rest, PAGE)} de plus <span class="num">(${rest} restants)</span></button></div>`;
+  $("#grid").innerHTML = html;
+  const more = $("#more");
+  if (more) observer.observe(more);
+}
+
+// Défilement infini : la tranche suivante arrive avant d'atteindre le bas.
+const observer = new IntersectionObserver((entries) => {
+  if (entries.some((e) => e.isIntersecting)) { observer.disconnect(); shown += PAGE; render(); }
+}, { rootMargin: "600px" });
+
+// Vérifications NC des seuls titres Netflix de l'onglet ouvert, par tranches.
+async function ensureVerifs(list) {
+  if (!dbOk) return;
+  const ids = list.map((t) => t.id).filter((id) => !requested.has(id));
+  if (!ids.length) return;
+  ids.forEach((id) => requested.add(id));
+  try {
+    for (let i = 0; i < ids.length; i += 120) {
+      const chunk = ids.slice(i, i + 120);
+      const rows = await window.tvVerifsByIds(chunk);
+      for (const id of chunk) VERIFS[id] = rows[id] || null;
+      render(); showStats();
+    }
+  } catch (e) {
+    console.warn("Vérifications NC indisponibles :", e);
+    dbOk = false; render(); showStats(); showMeta();
+  }
+}
+
+// ---------------------------------------------------------------- filtres
+function optBtns(key, items, withArrow) {
+  return items.map(([v, l, arr]) => `<button type="button" class="opt" data-k="${key}" data-v="${esc(v)}" aria-pressed="${F[key] === v}"><span class="l">${esc(l)}</span>${withArrow && F[key] === v ? ` <span class="arr">${arr}</span>` : ""}</button>`).join("");
+}
+function platItems() {
+  const count = {};
+  titres().forEach((t) => platsOf(t).forEach((p) => (count[p.nom] = (count[p.nom] || 0) + 1)));
+  const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
+  if (F.plat && F.plat !== "__multi" && !names.includes(F.plat)) names.push(F.plat);
+  return { count, items: [["", "Toutes"], ["__multi", "Sur plusieurs plateformes"], ...names.map((n) => [n, n])] };
+}
+// Panneau à cases à cocher. « En tout temps » propose tout ; les autres onglets, ce qui y figure (avec le nombre).
+function renderGenrePanel() {
+  const count = {};
+  titres().forEach((t) => (t.genres || []).forEach((g) => (count[g] = (count[g] || 0) + 1)));
+  const tout = VIEW === "tout";
+  let html = `<p class="hint">Plusieurs cases dans une section : l'un ou l'autre. Entre sections : les deux à la fois.</p>`;
+  for (const [k, label, key] of SECTIONS) {
+    let names = (DATA.jour?.[key] || []).filter((n) => tout || count[n] || F.genres.includes(n));
+    if (k === "G" && !DATA.jour?.[key]) names = Object.keys(count).sort((a, b) => a.localeCompare(b, "fr"));
+    if (!tout) names.sort((a, b) => (count[b] || 0) - (count[a] || 0) || a.localeCompare(b, "fr"));
+    if (!names.length) continue;
+    const nsel = names.filter((n) => F.genres.includes(n)).length;
+    html += `<h3><span>${esc(label)}</span>${nsel ? `<span>${nsel} coché${nsel > 1 ? "s" : ""}</span>` : ""}</h3><div class="cols">`
+      + names.map((n) => `<label><input type="checkbox" data-genre="${esc(n)}"${F.genres.includes(n) ? " checked" : ""}> <span>${esc(n)}</span>${!tout && count[n] ? `<span class="c">${count[n]}</span>` : ""}</label>`).join("")
+      + `</div>`;
+  }
+  html += `<div class="gfoot"><button type="button" class="btn" id="gclear">Tout décocher</button><button type="button" class="btn" id="gclose">Fermer</button></div>`;
+  $("#gpanel").innerHTML = html;
+  updateGenreButton();
+}
+function updateGenreButton() {
+  $("#gcount").textContent = F.genres.length ? `(${F.genres.length})` : "";
+  $("#gbtn").classList.toggle("on", F.genres.length > 0);
+  $("#gbtn").title = F.genres.length ? F.genres.join(" + ") : "Filtrer par genre, thème ou langue d'origine";
+}
+function toggleGenrePanel(open) {
+  const p = $("#gpanel"), show = open ?? p.hidden;
+  if (show) renderGenrePanel();
+  p.hidden = !show;
+  $("#gbtn").setAttribute("aria-expanded", String(show));
+}
+function showFilters() {
+  $("#g-type").innerHTML = `<span class="k sc">type</span>` + optBtns("type", TYPES);
+  $("#g-nouv").innerHTML = SANS_AJOUT(VIEW) ? "" : `<span class="k sc">ajout</span>` + optBtns("nouv", NOUVS);
+  $("#g-statut").innerHTML = `<span class="k sc">netflix nc</span>` + optBtns("statut", STATUTS);
+  $("#g-tri").innerHTML = `<span class="k sc">tri</span>` + optBtns("tri", TRIS, true);
+  const { count, items } = platItems();
+  $("#g-plat").innerHTML = `<span class="k sc">plateforme</span>` + items.map(([v, l]) => `<button type="button" class="opt" data-k="plat" data-v="${esc(v)}" aria-pressed="${F.plat === v}"><span class="l">${esc(l)}</span>${count[v] ? ` <span class="c">${count[v]}</span>` : ""}</button>`).join("");
+  if (!$("#gpanel").hidden) renderGenrePanel(); else updateGenreButton();
+  const opts = (arr, key, fmt) => arr.map(([v, l]) => `<option value="${esc(v)}"${F[key] === v ? " selected" : ""}>${esc(fmt(v, l))}</option>`).join("");
+  $("#s-plat").innerHTML = opts(items, "plat", (v, l) => (v === "" ? "Toutes" : v === "__multi" ? "Plusieurs" : `${l}${count[v] ? ` (${count[v]})` : ""}`));
+  $("#s-statut").innerHTML = opts(STATUTS, "statut", (v, l) => (v === "" ? "Tout" : l));
+  $("#s-tri").innerHTML = opts(TRIS, "tri", (v, l) => l + " " + TRIS.find((x) => x[0] === v)[2]);
+}
+
+// ------------------------------------------------------ en-tête, état, onglets
+function showMeta() {
+  const d = DATA.jour || {};
+  $("#meta").innerHTML = `Ajouts aux catalogues du <b>${d.jour ? esc(fmtDay(d.jour)) : "jour"}</b>`
+    + (d.mis_a_jour ? ` · catalogue relevé le ${esc(fmtStamp(d.mis_a_jour))}` : "")
+    + ` · dernière vérification NC : ${d.verification_nc ? esc(fmtStamp(d.verification_nc)) : "jamais"}`
+    + (dbOk ? "" : ` · <span class="warn">vérifications NC momentanément indisponibles</span>`);
+}
+function showStats() {
+  const list = titres();
+  const c = { ok: 0, ko: 0, wait: 0, load: 0, na: 0 };
+  list.forEach((t) => c[statutOf(t)]++);
+  const n = (x) => (c.load ? "…" : x);
+  const films = list.filter((t) => t.type === "film").length;
+  const multi = list.filter((t) => platsOf(t).length > 1).length;
+  const parPlat = {};
+  list.forEach((t) => platsOf(t).forEach((p) => (parPlat[p.nom] = (parPlat[p.nom] || 0) + 1)));
+  const S = '<span class="sep">·</span>';
+  $("#stats").innerHTML = [
+    `<b>${list.length}</b> ${{ jour: "ajouts aujourd'hui", affiche: "titres à l'affiche", avenir: "sorties annoncées", tout: "incontournables", archive: "ajouts en archive" }[VIEW]}`,
+    `<b>${list.filter((t) => nouvOf(t) === "recent").length}</b> récents`, `<b>${list.filter((t) => nouvOf(t) === "saison").length}</b> nouvelles saisons`,
+    `<b>${films}</b> films`, `<b>${list.length - films}</b> séries`, `<b>${multi}</b> sur plusieurs plateformes`,
+    `<span class="lab">Netflix NC</span><b class="s-ok">${n(c.ok)}</b> dispo · <b class="s-ko">${n(c.ko)}</b> non · <b class="s-wait">${n(c.wait)}</b> à vérifier`,
+    ...Object.entries(parPlat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<b>${v}</b> ${esc(k)}`),
+    ...(DATA.jour?.catalogues ? [`<span class="lab">Catalogues relevés</span>` + Object.entries(DATA.jour.catalogues)
+        .map(([k, v]) => `${esc(k)} <b>${v.toLocaleString("fr-FR")}</b>`).join(", ")] : []),
+  ].join(S);
+}
+function showTabs() {
+  $("#q").placeholder = VIEW === "tout" ? "chercher dans tout le catalogue…" : "titre, genre, plateforme…";
+  document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === VIEW)));
+  if (!DATA.jour) return;
+  $("#nJour").textContent = `(${DATA.jour.titres.length})`;
+  $("#nArchive").textContent = `(${DATA.archive ? DATA.archive.titres.length : DATA.jour.nb_archive ?? "…"})`;
+  $("#nAffiche").textContent = `(${DATA.affiche ? DATA.affiche.titres.length : DATA.jour.nb_affiche ?? "…"})`;
+  $("#nAvenir").textContent = `(${DATA.avenir ? DATA.avenir.titres.length : DATA.jour.nb_avenir ?? "…"})`;
+  $("#nTout").textContent = `(${DATA.tout ? DATA.tout.titres.length : DATA.jour.nb_incontournables ?? "…"})`;
+}
+
+async function load(view) {
+  if (DATA[view]) return DATA[view];
+  const r = await fetch(`${FILES[view]}?v=${Date.now()}`);
+  if (r.status === 404 && view !== "jour") return (DATA[view] = { titres: [] });
+  if (!r.ok) throw new Error(`${FILES[view]} : HTTP ${r.status}`);
+  return (DATA[view] = await r.json());
+}
+
+async function setView(view) {
+  VIEW = view; shown = PAGE;
+  try { history.replaceState(null, "", view === "jour" ? location.pathname + location.search : "#" + view); } catch {}
+  showTabs(); render(); showStats();
+  try { await load(view); }
+  catch (err) { $("#grid").innerHTML = `<div class="empty"><h2>Données indisponibles</h2><p>${esc(err.message)}</p></div>`; return; }
+  if (VIEW !== view) return;
+  showTabs(); showFilters(); render(); showStats();
+  ensureVerifs(titres().filter(isNetflix));
+}
+function setF(k, v) { F[k] = v; save(); shown = PAGE; showFilters(); render(); }
+
+// -------------------------------------------------------------- événements
+document.addEventListener("click", (e) => {
+  const o = e.target.closest(".opt");
+  if (o) setF(o.dataset.k, o.dataset.v);
+});
+$("#grid").addEventListener("click", (e) => {
+  if (e.target.closest("#more")) { observer.disconnect(); shown += PAGE; render(); return; }
+  const go = e.target.closest("[data-go]");
+  if (go) { setView(go.dataset.go); return; }
+  const btn = e.target.closest(".more");
+  if (!btn) return;
+  const c = btn.closest(".entry, .arow");
+  const open = c.classList.toggle("open");
+  btn.textContent = open ? "Réduire" : "Lire la suite";
+  btn.setAttribute("aria-expanded", String(open));
+});
+for (const k of ["plat", "statut", "tri"]) $("#s-" + k).addEventListener("change", (e) => setF(k, e.target.value));
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+$("#gbtn").addEventListener("click", (e) => { e.stopPropagation(); toggleGenrePanel(); });
+$("#gpanel").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (e.target.id === "gclose") toggleGenrePanel(false);
+  if (e.target.id === "gclear") { F.genres = []; save(); shown = PAGE; renderGenrePanel(); render(); showStats(); }
+});
+$("#gpanel").addEventListener("change", (e) => {
+  const g = e.target.dataset?.genre;
+  if (!g) return;
+  F.genres = e.target.checked ? [...new Set([...F.genres, g])] : F.genres.filter((x) => x !== g);
+  save(); shown = PAGE; updateGenreButton(); render(); showStats();
+  const h = e.target.closest(".cols")?.previousElementSibling;   // compteur « n cochés » de la section
+  if (h) { const n = [...e.target.closest(".cols").querySelectorAll("input:checked")].length; h.innerHTML = `<span>${h.firstElementChild.textContent}</span>${n ? `<span>${n} coché${n > 1 ? "s" : ""}</span>` : ""}`; }
+});
+document.addEventListener("click", () => { if (!$("#gpanel").hidden) toggleGenrePanel(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#gpanel").hidden) toggleGenrePanel(false); });
+let timer;
+$("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { F.q = e.target.value; shown = PAGE; render(); }, 150); });
+
+restore();
+(async () => {
+  try { await load("jour"); }
+  catch (err) { $("#meta").textContent = ""; $("#grid").innerHTML = `<div class="empty"><h2>Catalogue indisponible</h2><p>${esc(err.message)}</p></div>`; return; }
+  showMeta();
+  setView(VIEW);
+  window.tvLastUpdate().then((d) => { DATA.jour.verification_nc = d; showMeta(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>

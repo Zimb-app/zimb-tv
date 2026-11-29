@@ -1,0 +1,82 @@
+name: Relevé quotidien des catalogues
+
+# Chaque jour à 06:17 (Nouméa) : catalogues des plateformes (TMDB, régions NC et FR), API, fiches.
+# Listes, catalogue complet et état des plateformes vivent dans la base commune zimb (Supabase) ;
+# le site est construit dans _site/ et mis en ligne sur GitHub Pages. Aucune donnée n'est commitée.
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Pages TMDB par requête (20 titres/page)"
+        required: false
+        default: "3"
+  push:
+    branches: [main]   # un changement de code reconstruit le site
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: releve-tv
+  cancel-in-progress: false
+
+env:
+  SUPABASE_URL: https://tsjehdeifdpdzyzzdhup.supabase.co
+  SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+  TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+  REGIONS: NC,FR
+  PAGES: ${{ github.event.inputs.pages || '3' }}
+  PYTHONIOENCODING: utf-8
+  ETAT: >-
+    catalogue_nc.json archive_nc.json recents_nc.json avenir_nc.json incontournables_nc.json
+    catalogue_complet.json etat_catalogue.json deja_vus.json videos_tmdb.json _site/api/v1/departs.json
+  # migration : reprise unique de l'état de l'ancien dépôt (à retirer quand il sera supprimé)
+  AMORCE: https://raw.githubusercontent.com/Zimb/zimb-tv/main
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Vérifier les clés
+        run: |
+          for v in SUPABASE_SECRET_KEY TMDB_TOKEN; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v absent (secrets de l'organisation Zimb-app)"; exit 1; fi
+          done
+
+      - name: Récupérer l'état (base zimb)
+        run: python zimb_etat.py telecharger tv $ETAT
+
+      - name: Relever les catalogues TMDB
+        run: python fetch_tmdb.py
+
+      - name: Écrire l'API et les fiches, construire le site
+        run: python api.py
+
+      - name: Enregistrer l'état (base zimb)
+        run: python zimb_etat.py envoyer tv $ETAT
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4

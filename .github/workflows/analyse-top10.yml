@@ -1,0 +1,30 @@
+name: Analyse Top 10 Netflix France vs NC
+
+# À la demande : compare les Top 10 hebdomadaires publics de Netflix entre la France et la NC.
+# Le résumé s'affiche dans la page du workflow ; le résultat complet est gardé dans la base zimb (état tv/analyse_top10).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://tsjehdeifdpdzyzzdhup.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Comparer les Top 10
+        run: python analyse_top10.py
+      - name: Résumé dans la page du workflow
+        run: cat analyse_top10.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Garder le résultat (base zimb)
+        run: python zimb_etat.py envoyer tv analyse_top10.json

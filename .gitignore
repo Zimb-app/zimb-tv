@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.tmp
+verif_nc.log
+token.txt
+
+# site construit et état des relevés : jamais dans Git (base zimb, GitHub Pages)
+_site/
+catalogue_nc.json
+archive_nc.json
+recents_nc.json
+avenir_nc.json
+incontournables_nc.json
+catalogue_complet.json
+etat_catalogue.json
+deja_vus.json
+videos_tmdb.json
+analyse_top10.json
+analyse_top10.md
+resumes/
+api/
+f/
