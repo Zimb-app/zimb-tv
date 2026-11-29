@@ -34,8 +34,6 @@ env:
   ETAT: >-
     catalogue_nc.json archive_nc.json recents_nc.json avenir_nc.json incontournables_nc.json
     catalogue_complet.json etat_catalogue.json deja_vus.json videos_tmdb.json _site/api/v1/departs.json
-  # migration : reprise unique de l'état de l'ancien dépôt (à retirer quand il sera supprimé)
-  AMORCE: https://raw.githubusercontent.com/Zimb/zimb-tv/main
 
 jobs:
   releve:
