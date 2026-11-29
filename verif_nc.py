@@ -50,9 +50,9 @@ COMPLET_URL = os.environ.get("COMPLET_URL", CATALOGUE_URL.rsplit("/", 1)[0] + "/
 TOKEN_FILE = ROOT / "token.txt"            # alternative à la variable TV_SCRIPT_TOKEN (fichier ignoré par git)
 # Témoin : sur Netflix France mais constaté absent de Netflix NC (29/11/2026). Sert à contrôler la détection.
 TEMOIN = {"id": "tv-74974", "tmdb_id": 74974, "type": "serie", "titre": "Les Sisters", "netflix_id": "81616116"}
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://rtygalgkixjttiezdcym.supabase.co")
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://tsjehdeifdpdzyzzdhup.supabase.co")
 # Clé publique (lecture seule grâce aux règles RLS) : elle peut figurer dans le code.
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_BvcBt8lwp1wM5sD5_zn2rQ_R7ngt8-p")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_lR_bdtuSZOh6CF4LcfeHZA_XoVrwa0L")
 TABLE = "tv_verifications"
 FIELDS = ("netflix_id", "verifie_nc", "disponible_nc", "date_verification", "wikidata_tente_le", "erreur_verif")
 

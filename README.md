@@ -77,7 +77,7 @@ section élargissent la sélection (« ou ») ; d'une section à l'autre, elles 
 - **Site publié** : construit dans `_site/` (page, listes, résumés, API, fiches) et mis en ligne sur GitHub Pages par
   le workflow. `etat_catalogue.json`, `deja_vus.json` et le cache des vidéos ne sont pas publiés.
 - **Vérifications NC** (`netflix_id`, `disponible_nc`, `date_verification`…), pour les titres Netflix uniquement :
-  table `tv_verifications` du projet Supabase **zimb-news**. Les fiches non mises à jour depuis 8 jours sont
+  table `tv_verifications` du projet Supabase **zimb** (base commune). Les fiches non mises à jour depuis 8 jours sont
   supprimées automatiquement à chaque écriture, comme les titres sortis de l'archive.
   - Lecture publique (clé publishable dans `config.js`).
   - Écriture réservée (RLS) :
@@ -90,7 +90,7 @@ section élargissent la sélection (« ou ») ; d'une section à l'autre, elles 
 1. **Secrets** de l'organisation Zimb-app : `TMDB_TOKEN` (« API Read Access Token » TMDB, v4) et `SUPABASE_SECRET_KEY`.
 2. **Pages** en mode « GitHub Actions » ; domaine `tv.zimb.app`, enregistrement DNS **CNAME** `tv` → `zimb-app.github.io`.
 3. Le premier relevé reprend une fois l'état de l'ancien dépôt (`AMORCE` dans le workflow, à retirer ensuite).
-4. **Supabase (connexion par lien e-mail)** : dans le projet zimb-news, *Authentication → URL Configuration →
+4. **Supabase (connexion par lien e-mail)** : dans le projet zimb, *Authentication → URL Configuration →
    Redirect URLs*, ajoutez `https://tv.zimb.app/verif.html`. Sans cela, le lien reçu par e-mail renvoie vers
    l'adresse par défaut du projet au lieu de `verif.html`.
 

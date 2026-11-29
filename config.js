@@ -2,8 +2,8 @@
 // la clé « publishable » ne permet que ce que les règles RLS autorisent,
 // c'est-à-dire lire tv_verifications. L'écriture exige un compte admin ou le jeton du script).
 window.TV_CONFIG = {
-  supabaseUrl: "https://rtygalgkixjttiezdcym.supabase.co",
-  supabaseKey: "sb_publishable_BvcBt8lwp1wM5sD5_zn2rQ_R7ngt8-p",
+  supabaseUrl: "https://tsjehdeifdpdzyzzdhup.supabase.co",
+  supabaseKey: "sb_publishable_lR_bdtuSZOh6CF4LcfeHZA_XoVrwa0L",
   table: "tv_verifications",
 };
 
