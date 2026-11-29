@@ -89,7 +89,7 @@ section élargissent la sélection (« ou ») ; d'une section à l'autre, elles 
 
 1. **Secrets** de l'organisation Zimb-app : `TMDB_TOKEN` (« API Read Access Token » TMDB, v4) et `SUPABASE_SECRET_KEY`.
 2. **Pages** en mode « GitHub Actions » ; domaine `tv.zimb.app`, enregistrement DNS **CNAME** `tv` → `zimb-app.github.io`.
-4. **Supabase (connexion par lien e-mail)** : dans le projet zimb, *Authentication → URL Configuration →
+3. **Supabase (connexion par lien e-mail)** : dans le projet zimb, *Authentication → URL Configuration →
    Redirect URLs*, ajoutez `https://tv.zimb.app/verif.html`. Sans cela, le lien reçu par e-mail renvoie vers
    l'adresse par défaut du projet au lieu de `verif.html`.
 
