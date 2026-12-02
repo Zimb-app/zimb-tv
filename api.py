@@ -267,7 +267,8 @@ def main():
 
     mention = ('<a href="https://www.themoviedb.org" rel="noopener"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="12"></a>'
                "Films et séries : TMDB. Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.")
-    ecr, sup_f = fiches.publier(SORTIE, SITE, "Streaming NC", elements, sections=sections, infos=infos, couleur="#6D28D9", mention=mention)
+    ecr, sup_f = fiches.publier(SORTIE, SITE, "Streaming NC", elements, sections=sections, infos=infos, categorie="tv", mention=mention,
+                                    badge_nc=lambda e: "Netflix" in (e.get("etiquettes") or []))
     print(f"Fiches : {ecr} fichiers écrits, {sup_f} supprimés")
     with open(os.path.join(dossier, "index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-cat="tv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,181 +7,172 @@
 <meta name="theme-color" content="#FFFCF0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#100F0F" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Nouveautés des plateformes de streaming, et disponibilité Netflix vérifiée en Nouvelle-Calédonie">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<link rel="icon" href="https://api.zimb.app/design/logo-icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://api.zimb.app/design/zimb.css">
 <style>
-/* Mise en page : un programme télé imprimé (inspiré de sites faits main : Low-tech Magazine, gwern.net, susam.net, Flexoki) — manchette en capitales, filets noirs, entrées listées sur une colonne de lecture
-   avec une colonne de marge (note, ×N, tampon NC), archive en liste-tableau réglée, barre d'état fixe en bas. */
+/* Streaming : le programme des plateformes. Jetons, polices et composants z-* : zimb.css (DESIGN.md, « Le programme de la semaine »).
+   Geste propre au streaming : l'affiche teintée, un voile de la couleur de la plateforme en mode produit (35 %), qui s'efface au survol. */
 :root {
-  --paper: #FFFCF0;
-  --ink: #100F0F;
-  --grey: #6F6E69;
-  --faint: #E6E4D9;
-  --red: #AF3029;
-  --green: #66800B;
-  --ochre: #AD8301;
-  --blue: #205EA6;
-  /* aplats des affiches : identiques dans les deux thèmes, comme une impression */
-  --p-red: #AF3029; --p-green: #66800B; --p-ochre: #AD8301; --p-blue: #205EA6; --p-paper: #FFFCF0; --p-ink: #100F0F;
-  --serif: "EB Garamond", "Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  /* Voiles des affiches, par famille de plateformes. Identiques dans les deux thèmes, comme une impression ;
+     aucun ne reprend le vert, le rouge ou l'ocre réservés aux états NC. */
+  --voile-violet: #5E409D; --voile-bleu: #205EA6; --voile-orange: #BC5215; --voile-cyan: #24837B;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
-    --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #100F0F; --ink: #E6E4D9; --grey: #9F9D96; --faint: #343331;
-  --red: #D14D41; --green: #879A39; --ochre: #D0A215; --blue: #4385BE;
-  color-scheme: dark;
-}
-
 * { box-sizing: border-box; }
-/* fond aussi sur html : sinon, quand la barre d'adresse du téléphone se replie ou que la page rebondit, la zone sous la barre d'état apparaît en blanc */
-html { background: var(--paper); }
-body { background: var(--paper); color: var(--ink); font: 18px/1.45 var(--serif); font-variant-numeric: oldstyle-nums; padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
-.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+html { scroll-padding-top: 56px; }
+body { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+/* bande du haut sous l'encoche, pour que le contenu ne passe pas sous l'heure du téléphone */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--papier); }
 button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
-a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-:focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
-.caps { text-transform: uppercase; letter-spacing: 1px; font-size: .72rem; }
-.sc { font-variant-caps: all-small-caps; letter-spacing: .04em; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lab { font-size: var(--t-label); font-weight: 500; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.08em; }
 
-/* Manchette */
-header .wrap { padding-block: 26px 0; }
-.kicker { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
-h1 { margin: 0 0 0 -.05em; font-weight: 400; text-transform: uppercase; line-height: .95; letter-spacing: -.01em; font-size: clamp(2.6rem, 1.2rem + 5.6vw, 5.6rem); overflow-wrap: anywhere; }
-.meta { margin: 14px 0 0; font-style: italic; color: var(--grey); font-size: 1rem; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
-.meta b { font-weight: 400; font-style: normal; color: var(--ink); }
+/* Indice de défilement horizontal (onglets, barre d'état) : le bord droit s'estompe tant qu'il reste à voir. */
+.deborde:not(.fin) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 
-/* Barre collante : onglets + filtres en texte */
-.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--paper); border-bottom: 2px solid var(--ink); }
-.controls .wrap { display: grid; gap: 6px; padding-block: 8px 8px; }
-.row1 { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; }
-.tabs { display: flex; flex-wrap: wrap; }
-.tab { font-size: 1.05rem; text-transform: uppercase; letter-spacing: 1px; color: var(--grey); padding-bottom: 2px;
-  background: linear-gradient(currentColor, currentColor) no-repeat 50% 100% / 0 2px; transition: background-size .25s ease, color .2s; }
-.tab:not(:last-child)::after { content: "|"; color: var(--grey); margin: 0 .7em; display: inline-block; }
-.tab[aria-selected="true"] { color: var(--ink); }
-.tab[aria-selected="true"] .lbl { background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 2px; }
-.tab .lbl { background: linear-gradient(currentColor, currentColor) no-repeat 50% 100% / 0 2px; transition: background-size .25s ease; padding-bottom: 2px; }
-.tab:hover .lbl { background-size: 100% 2px; }
-.tab { background: none; }
-.tab .n { font-family: var(--mono); font-size: .78rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.search { flex: 0 1 340px; display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--ink); min-width: 0; }
-.search label { color: var(--grey); }
-.search input { flex: 1; min-width: 0; border: 0; background: none; padding: 3px 0; font-size: 1rem; font-style: italic; outline: none; }
-.search:focus-within { border-bottom-width: 2px; margin-bottom: -1px; }
-.frow { display: flex; flex-wrap: wrap; gap: 2px 28px; align-items: baseline; }
-.fgroup { display: flex; flex-wrap: wrap; gap: 0 2px; align-items: baseline; min-width: 0; }
-.fgroup > .k { color: var(--grey); margin-right: 8px; }
-.opt { text-transform: uppercase; letter-spacing: 1px; font-size: .74rem; color: var(--grey); padding: 1px 0; }
-.opt:not(:last-child)::after { content: "|"; margin: 0 .55em; color: var(--faint); }
-.opt:hover { color: var(--ink); }
-.opt[aria-pressed="true"] { color: var(--ink); }
-.opt[aria-pressed="true"] .l { text-decoration: underline 2px; text-underline-offset: 4px; }
-.opt .arr { font-family: var(--mono); letter-spacing: 0; }
-.opt .c { font-family: var(--mono); letter-spacing: 0; font-size: .68rem; }
+/* En-tête */
+.tete h1 { margin: 14px 0 0 -0.04em; overflow-wrap: anywhere; text-wrap: balance; }
+.tete .z-meta { margin: 10px 0 0; padding-bottom: 12px; max-width: 72ch; }
+.tete .z-meta b { font-weight: 400; font-style: normal; color: var(--encre); }
+
+/* Onglets : la seule barre collante */
+.barre-onglets { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--papier); border-top: 2px solid var(--encre); border-bottom: 1px solid var(--encre); }
+.barre-onglets .z-onglets { border-bottom: 0; }
+.barre-onglets .z-onglet { margin-bottom: 0; }
+.z-onglet .n { color: var(--gris); }
+
+/* Recherche et filtres : sous les onglets, jamais collants */
+.filtres { position: relative; display: grid; gap: 2px; padding-block: 8px 6px; }
+.filtres-tete { display: flex; align-items: center; gap: 8px 16px; }
+.recherche { flex: 0 1 380px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.recherche label { color: var(--gris); }
+.recherche .z-champ { flex: 1; min-width: 0; }
+.bouton-filtres { display: none; flex: none; gap: 6px; }
+.bouton-filtres[aria-expanded="true"] { background: var(--encre); color: var(--papier); }
+.bouton-filtres .z-chiffres { font-size: 0.8rem; }
+.filtres-corps { display: grid; gap: 0; }
+.frow { display: flex; flex-wrap: wrap; gap: 0 28px; align-items: center; }
+.fgroup { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; min-width: 0; }
+.fgroup > .k { color: var(--gris); }
+.opt { display: inline-flex; align-items: center; gap: 5px; min-height: var(--cible); color: var(--gris); font: 500 var(--t-label) / 1.2 var(--serif); text-transform: uppercase; letter-spacing: 0.08em; }
+.opt .l { padding-block: 3px 2px; border-bottom: 2px solid transparent; }
+.opt:hover, .opt[aria-pressed="true"], .gbtn.on { color: var(--encre); }
+.opt[aria-pressed="true"] .l, .gbtn[aria-expanded="true"] .l, .gbtn.on .l { border-bottom-color: var(--encre); }
+.opt .arr, .opt .c { font-family: var(--mono); letter-spacing: 0; text-transform: none; }
+.opt .c { color: var(--gris); font-size: 0.8rem; }
 .mobile-sel { display: none; }
+.mobile-sel label { display: grid; gap: 0; min-width: 0; color: var(--gris); }
+.sel { position: relative; display: block; }
+.sel::after { content: "▾"; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--mono); color: var(--encre); pointer-events: none; }
+.mobile-sel .z-selecteur { width: 100%; min-width: 0; padding-right: 18px; }
+
+/* Panneau à cases à cocher : genres, thèmes, langue d'origine */
+.gpanel { position: absolute; z-index: 20; top: 100%; left: 0; width: min(720px, 100%); max-height: 62vh; overflow: auto;
+  background: var(--papier); border: 1px solid var(--encre); padding: 10px 14px 0; }
+.gpanel h3 { margin: 14px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--encre); color: var(--gris); display: flex; justify-content: space-between;
+  font: 500 var(--t-label) / 1.2 var(--serif); text-transform: uppercase; letter-spacing: 0.08em; }
+.gpanel h3:first-of-type { margin-top: 4px; }
+.gpanel .cols { columns: 3 170px; column-gap: 18px; }
+.gpanel label { display: flex; gap: 8px; align-items: center; min-height: 32px; font-size: var(--t-meta); break-inside: avoid; cursor: pointer; line-height: 1.2; }
+.gpanel input { accent-color: var(--encre); width: 16px; height: 16px; margin: 0; flex: none; }
+.gpanel .c { font-family: var(--mono); font-size: 0.75rem; color: var(--gris); margin-left: auto; }
+.gpanel .hint { font-style: italic; color: var(--gris); font-size: var(--t-meta); margin: 0 0 4px; }
+.gfoot { position: sticky; bottom: 0; background: var(--papier); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin: 12px -14px 0; padding: 8px 14px; border-top: 1px solid var(--encre); }
 
 /* Programme du jour */
-main .wrap { padding-block: 0 36px; }
+main .z-large { padding-block: 0 36px; }
 .prog { display: grid; grid-template-columns: 1fr 1fr; }
-.entry { display: grid; grid-template-columns: 116px minmax(0, 1fr) 92px; gap: 0 18px; padding: 20px 0; border-bottom: 1px solid var(--ink); min-width: 0; }
+.entry { display: grid; grid-template-columns: 116px minmax(0, 1fr) 92px; gap: 0 18px; padding: 18px 0; border-bottom: 1px solid var(--filet); min-width: 0; }
 @media (min-width: 861px) {
   .prog > .entry:nth-child(even of .entry:not(.une)) { padding-left: 22px; }
-  .prog > .entry:nth-child(odd of .entry:not(.une)) { padding-right: 22px; border-right: 1px solid var(--ink); }
+  .prog > .entry:nth-child(odd of .entry:not(.une)) { padding-right: 22px; border-right: 1px solid var(--filet); }
 }
-.entry .text { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.t { margin: 0; font-weight: 400; font-size: 1.75rem; line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
-.sub { margin: 0; font-style: italic; color: var(--grey); font-size: .98rem; }
-.plats { margin: 0; font-variant-caps: all-small-caps; letter-spacing: .05em; font-size: 1.02rem; line-height: 1.35; }
-.plat { color: var(--ink); text-decoration: none; }
-.plat:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
-.plat.nf { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
-.plat sup { font-family: var(--mono); font-variant-caps: normal; font-size: .58rem; color: var(--grey); margin-left: 1px; }
-.dotsep { color: var(--grey); margin: 0 .35em; }
-.tags { margin: 0; font-size: .92rem; color: var(--grey); }
-.tags .og { color: var(--red); font-variant-caps: all-small-caps; letter-spacing: .06em; font-size: 1.05rem; margin-right: .4em; }
-.resume { margin: 2px 0 0; max-width: 40em; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.entry .text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.t { margin: 0; font-weight: 500; font-size: 1.25rem; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.t a { text-decoration: none; }
+.t a:hover { text-decoration: underline 1px; text-underline-offset: 3px; }
+.sub { margin: 0; }
+.plats { margin: 0; font: 500 var(--t-label) / 1.2 var(--serif); text-transform: uppercase; letter-spacing: 0.08em; }
+.plat { color: var(--encre); text-decoration: none; }
+.plat:hover { text-decoration: underline 1px; text-underline-offset: 4px; }
+.plat.nf { text-decoration: underline 2px var(--cat); text-underline-offset: 4px; }
+.plat sup, .plat .go { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0; color: var(--gris); text-transform: none; }
+.plat sup { margin-left: 1px; }
+.plat .go { margin-left: 2px; }
+.dotsep { color: var(--gris); margin: 0 0.5em; }
+.tags { margin: 0; font-size: var(--t-meta); color: var(--gris); }
+.tags .og { color: var(--cat); margin-right: 0.6em; }
+.resume { margin: 2px 0 0; max-width: 68ch; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .open .resume { -webkit-line-clamp: unset; }
-.resume.none { font-style: italic; color: var(--grey); }
-.more { align-self: flex-start; font-style: italic; color: var(--ink); border-bottom: .15em dotted var(--ink); line-height: 1.15; font-size: .95rem; }
-.links { margin: 6px 0 0; font-size: .74rem; text-transform: uppercase; letter-spacing: 1px; }
-.links a { text-decoration: none; border-bottom: 1px solid var(--faint); }
-.links a:hover { border-bottom-color: var(--ink); }
-.links a + a::before { content: "·"; margin: 0 .6em; color: var(--grey); display: inline-block; }
+.resume.none { font-style: italic; color: var(--gris); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.links { margin: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font: 500 var(--t-label) / 1.2 var(--serif); text-transform: uppercase; letter-spacing: 0.08em; }
+.links a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline 1px var(--filet); text-underline-offset: 4px; }
+.links a:hover { text-decoration-color: var(--encre); }
 .margin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
-.note { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .9rem; }
-.x { font-style: italic; font-size: 1.15rem; color: var(--grey); }
-.x span { font-family: var(--mono); font-style: normal; font-size: .82rem; }
-.stamp { display: inline-block; border: 1px solid currentColor; padding: 1px 5px 0; text-transform: uppercase; letter-spacing: 1px; font-size: .64rem; line-height: 1.5; white-space: nowrap; }
-.stamp i { font-style: normal; margin-right: 3px; font-family: var(--mono); letter-spacing: 0; }
-.s-ok { color: var(--green); } .s-ko { color: var(--red); } .s-wait { color: var(--ochre); }
+.note { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--t-chiffres); }
+.x { font-style: italic; color: var(--gris); }
+.x span { font-family: var(--mono); font-style: normal; font-size: var(--t-chiffres); }
+.motif { color: var(--gris); }
+.motif.m-recent, .une-l { color: var(--cat); }
+.motif.m-saison, .motif.m-tout { color: var(--encre); }
+.z-puce.charge { color: var(--gris); }
+.z-puce.charge::before { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+.warn { color: var(--absent); font-style: normal; }
 
-/* Affiche imprimée : aplat + trame */
-.poster { position: relative; aspect-ratio: 2 / 3; max-width: 100%; overflow: hidden; color: var(--p-paper); background-color: var(--pc);
-  background-image: radial-gradient(circle at center, rgb(16 15 15 / .55) 0 1.1px, transparent 1.4px), repeating-linear-gradient(-45deg, rgb(16 15 15 / .18) 0 1px, transparent 1px 5px);
-  background-size: 5px 5px, auto; background-blend-mode: multiply, hard-light; }
-.poster::after { content: ""; position: absolute; inset: 0; background: var(--pc); mix-blend-mode: multiply; opacity: .35; }
-.poster .pt { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 9px; font-size: 1.02rem; line-height: 1; overflow-wrap: anywhere; text-wrap: balance; }
-.poster .pk { position: absolute; z-index: 1; left: 8px; top: 7px; right: 8px; text-transform: uppercase; letter-spacing: 1px; font-size: .5rem; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+/* L'affiche teintée : image (ou fond de vignette), puis voile de la plateforme en mode produit */
+.poster { position: relative; display: block; aspect-ratio: 2 / 3; max-width: 100%; overflow: hidden; background: var(--vignette); color: var(--encre); text-decoration: none; }
+.poster::after { content: ""; position: absolute; inset: 0; z-index: 3; background: var(--pc); mix-blend-mode: multiply; opacity: 0.35; pointer-events: none; transition: opacity 220ms var(--douce); }
+@media (hover: hover) { .entry:hover .poster::after { opacity: 0; } }
+.entry:focus-within .poster::after { opacity: 0; }
+.poster img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; display: block; }
+.poster .pt { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 9px; font-size: var(--t-title); font-weight: 500; line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.poster .pk { position: absolute; z-index: 1; left: 8px; top: 8px; right: 8px; padding-bottom: 3px; border-bottom: 1px solid currentColor; }
+.poster.has-img .pt, .poster.has-img .pk { visibility: hidden; }
 
 /* À la une */
-.entry.une { grid-column: 1 / -1; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) 110px; gap: 0 32px; padding-block: 26px 28px; border-bottom: 2px solid var(--ink); }
+.entry.une { grid-column: 1 / -1; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) 110px; gap: 0 32px; padding-block: 22px 24px; border-bottom: 2px solid var(--encre); }
 .une .poster { aspect-ratio: 4 / 5; }
-.une .poster .pt { font-size: clamp(1.6rem, 1rem + 2.2vw, 2.8rem); left: 16px; right: 16px; bottom: 16px; }
-.une .poster .pk { font-size: .66rem; left: 16px; right: 16px; top: 14px; }
-.une .t { font-size: clamp(2.2rem, 1.2rem + 3vw, 3.6rem); line-height: .98; }
-.une .eyebrow { color: var(--red); }
-.une .resume { font-size: 1.14rem; -webkit-line-clamp: 7; }
-.une .resume::first-letter { float: left; font-size: 3.9em; line-height: .82; padding: 4px 8px 0 0; }
-.eyebrow { text-transform: uppercase; letter-spacing: 1px; font-size: .72rem; color: var(--grey); }
+.une .poster .pt { font-size: var(--t-headline); left: 16px; right: 16px; bottom: 16px; }
+.une .poster .pk { left: 16px; right: 16px; top: 14px; }
+.une .t { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem); font-weight: 400; line-height: 1.02; letter-spacing: -0.01em; }
+.une .resume { font-size: 1.125rem; -webkit-line-clamp: 7; }
 
-/* Archive : liste-tableau */
-.day { grid-column: 1 / -1; margin: 26px 0 0; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: .9rem; display: flex; justify-content: space-between; gap: 10px; }
-.day span { color: var(--grey); font-size: .78rem; }
+/* Archive et recherche dans tout le catalogue : liste-tableau */
+.day { grid-column: 1 / -1; margin: 28px 0 0; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  font-size: var(--t-headline); font-weight: 400; line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
 .tablehead, .arow { display: grid; grid-template-columns: 13% minmax(0, 44%) minmax(0, 27%) 16%; gap: 0 14px; }
-.tablehead { margin-top: 18px; padding: 4px 0; border-top: 3px double var(--ink); border-bottom: 1px solid var(--ink); color: var(--grey); }
-.arow { padding: 10px 0 8px; border-bottom: 1px solid var(--faint); border-bottom-width: 1px; transition: border-color .1s; align-items: baseline; }
-.arow:hover { border-bottom: 2px solid var(--ink); padding-bottom: 7px; }
-.arow .d { color: var(--grey); font-size: .9rem; }
-.arow .t { font-size: 1.35rem; }
+.tablehead { padding: 6px 0; border-top: 2px solid var(--encre); border-bottom: 1px solid var(--encre); color: var(--gris); }
+.arow { padding: 10px 0; border-bottom: 1px solid var(--filet); align-items: baseline; transition: border-color 120ms linear; }
+.arow:hover { border-bottom-color: var(--encre); }
+.arow .d { color: var(--gris); font-size: var(--t-chiffres); }
+.arow .t { font-size: var(--t-title); }
 .arow .ttl { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.arow .sub { font-size: .9rem; }
-.arow .resume { font-size: .98rem; }
-.arow .plats { font-size: .95rem; }
+.arow .sub { font-size: var(--t-meta); }
 .arow .ncc { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.tablefoot { border-bottom: 3px double var(--ink); }
+.tablefoot { border-bottom: 2px solid var(--encre); }
 
 /* Pagination, état vide */
 .more-row { grid-column: 1 / -1; padding: 24px 0 4px; text-align: center; }
-.btn { border: 1px solid var(--ink); padding: 8px 18px 7px; text-transform: uppercase; letter-spacing: 1px; font-size: .78rem; color: var(--ink); }
-.btn:hover { background: var(--ink); color: var(--paper); }
-.btn .num { letter-spacing: 0; }
-.empty { grid-column: 1 / -1; padding: 56px 0 64px; border-bottom: 2px solid var(--ink); max-width: 40em; }
-.empty h2 { margin: 0 0 10px; font-weight: 400; font-size: clamp(2rem, 1.2rem + 3vw, 3.2rem); line-height: .98; text-transform: uppercase; }
-.empty p { margin: 0 0 22px; font-style: italic; color: var(--grey); }
+.z-bouton .num { letter-spacing: 0; margin-left: 0.4em; }
+.empty { grid-column: 1 / -1; padding: 48px 0 56px; border-bottom: 2px solid var(--encre); max-width: 40em; }
+.empty h2 { margin: 0 0 10px; font-weight: 400; font-size: var(--t-headline); line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
+.empty p { margin: 0 0 22px; font-style: italic; color: var(--gris); }
 
 /* Pied de page */
-footer .wrap { padding-block: 18px 30px; font-size: .95rem; color: var(--grey); display: grid; gap: 4px; }
-footer p { margin: 0; max-width: 46em; }
-footer .tmdb { color: var(--ink); }
+.z-pied { max-width: var(--large); }
+.z-pied p { max-width: 72ch; }
+.z-pied .tmdb, .z-pied a { color: var(--encre); }
+.z-pied .lien-verif { display: inline-flex; align-items: center; min-height: var(--cible); }
 
-/* Barre d'état */
-.status { position: fixed; left: 0; right: 0; bottom: 0; box-shadow: 0 40px 0 var(--paper); z-index: 9; background: var(--paper); border-top: 2px solid var(--ink); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.status .wrap { overflow-x: auto; white-space: nowrap; padding-block: 7px; font-size: .9rem; scrollbar-width: none; }
-.status .wrap::-webkit-scrollbar { display: none; }
-.status b { font-weight: 400; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: .8rem; }
-.status .sep { color: var(--grey); margin: 0 .5em; }
-.status .lab { text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey); margin-right: .5em; }
+/* Barre d'état : une seule ligne, 32 px */
+.z-etat .z-large { flex-wrap: nowrap; gap: 0; height: 30px; min-height: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.z-etat .z-large::-webkit-scrollbar { display: none; }
+.z-etat .stat + .stat::before { content: "·"; color: var(--gris); margin: 0 0.6em; }
+.z-etat b { font-weight: 400; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+.z-etat .lab { color: var(--gris); margin-right: 0.5em; }
+.z-etat .s-ok { color: var(--dispo); } .z-etat .s-ko { color: var(--absent); } .z-etat .s-wait { color: var(--verif); }
 
 @media (max-width: 860px) {
   .prog { grid-template-columns: 1fr; }
@@ -189,132 +180,117 @@ footer .tmdb { color: var(--ink); }
   .une .margin { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 6px 12px; margin-top: 10px; }
 }
 @media (max-width: 600px) {
-  body { font-size: 17px; }
-  header .wrap { padding-block: 18px 0; }
-  .meta { font-size: .92rem; }
-  .row1 { flex-direction: column; align-items: stretch; gap: 8px; }
-  .tab { font-size: .92rem; }
-  .tab:not(:last-child)::after { margin: 0 .45em; }
-  .search { flex-basis: auto; }
+  .tete h1 { margin-top: 10px; }
+  .tete .z-meta { margin-top: 8px; padding-bottom: 10px; }
+  .recherche { flex: 1 1 auto; }
+  .recherche label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bouton-filtres { display: inline-flex; }
+  .filtres-corps { margin-top: 6px; padding: 2px 12px 10px; border: 1px solid var(--encre); }
+  .filtres-corps:not(.ouvert) { display: none; }
+  .frow { gap: 0 20px; }
   .frow .fgroup.desk { display: none; }
-  .mobile-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .mobile-sel label { display: grid; min-width: 0; color: var(--grey); font-size: .9rem; line-height: 1.1; }
-  .mobile-sel select { color: var(--ink); width: 100%; min-width: 0; appearance: none; -webkit-appearance: none; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 2px 14px 2px 0; font-size: .7rem; text-transform: uppercase; letter-spacing: 1px;
-    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 4px 4px; background-position: calc(100% - 6px) 55%, calc(100% - 2px) 55%; background-repeat: no-repeat; }
-  .entry, .entry.une { grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; padding: 16px 0; }
-  .entry .margin, .une .margin { grid-column: 2; grid-row: 1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 4px 10px; margin: 0 0 6px; text-align: left; }
+  .fgroup > .k { flex-basis: 100%; padding-top: 10px; }
+  .mobile-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; padding-top: 8px; }
+  /* 16 px : iOS ne zoome pas sur un sélecteur à 16 px ou plus */
+  .mobile-sel .z-selecteur { font-size: 1rem; letter-spacing: 0.04em; }
+  .gpanel { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(42px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 68vh; }
+  .gpanel .cols { columns: 2 130px; }
+  .gpanel label { min-height: var(--cible); }
+  .gpanel input { width: 20px; height: 20px; }
+  .entry, .entry.une { grid-template-columns: 92px minmax(0, 1fr); gap: 0 14px; padding: 14px 0; }
+  .entry .margin, .une .margin { grid-column: 2; grid-row: 1; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 4px 10px; margin: 0 0 4px; text-align: left; }
   .entry .text { grid-column: 2; }
   .entry .poster { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
-  .t { font-size: 1.45rem; }
+  .t { font-size: var(--t-title); }
   .entry.une { grid-template-columns: 1fr; }
-  .une .poster { grid-row: auto; aspect-ratio: 3 / 2; max-height: none; }
+  .une .poster { grid-row: auto; aspect-ratio: 3 / 2; }
   .une .margin, .une .text { grid-column: 1; grid-row: auto; }
   .une .margin { margin-top: 12px; }
-  .une .t { font-size: 2.3rem; }
-  .poster .pt { font-size: .9rem; left: 6px; right: 6px; bottom: 6px; }
+  .une .t { font-size: var(--t-headline); }
+  .une .poster img { object-position: center 30%; }
+  .poster .pt { font-size: var(--t-meta); left: 6px; right: 6px; bottom: 6px; }
   .poster .pk { display: none; }
   .une .poster .pk { display: block; }
+  /* cibles tactiles de 44 px */
+  .plat { display: inline-flex; align-items: center; min-height: var(--cible); }
+  .links a { min-height: var(--cible); }
+  /* titre : zone de clic agrandie sans changer la mise en page */
+  .t a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .z-pied .tmdb > a:first-child { display: inline-flex; align-items: center; min-height: var(--cible); vertical-align: middle; }
+  .day { font-size: 1.3rem; }
   .tablehead { display: none; }
   .arow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ttl ncc" "pl pl"; gap: 4px 12px; }
   .arow .d { display: none; }
   .arow .ttl { grid-area: ttl; } .arow .ncc { grid-area: ncc; } .arow .plats { grid-area: pl; }
-  .status .wrap { font-size: .82rem; }
+  /* barre d'état : le nombre de titres et l'état Netflix NC seulement */
+  .z-etat .stat:not(.cle) { display: none; }
+  .z-etat .z-large { font-size: 0.8rem; }
+  .z-etat b { font-size: 0.75rem; }
+  .z-etat .stat + .stat::before { margin: 0 0.4em; }
 }
-@media (prefers-reduced-motion: reduce) { .tab, .tab .lbl { transition: none; } }
-
-/* Vraies affiches TMDB : l'image recouvre l'aplat (qui reste visible tant qu'elle charge ou si elle manque) */
-a.poster { display: block; text-decoration: none; }
-.t a { text-decoration: none; }
-.t a:hover { text-decoration: underline 1px; text-underline-offset: 4px; }
-.poster img { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; display: block; }
-.poster.has-img::after { display: none; }
-@media (max-width: 600px) { .une .poster img { object-position: center 30%; } }
-.poster.has-img .pt, .poster.has-img .pk { visibility: hidden; }
-/* Menu déroulant à cases à cocher : genres, thèmes, langue d'origine */
-.gdrop { position: relative; }
-.gbtn .l { text-decoration: none; }
-.gbtn::after { content: none !important; }
-.gbtn[aria-expanded="true"] .l, .gbtn.on .l { text-decoration: underline 2px; text-underline-offset: 4px; }
-.gbtn.on { color: var(--ink); }
-.gpanel { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(720px, calc(100vw - 32px)); max-height: 62vh; overflow: auto;
-  background: var(--paper); border: 2px solid var(--ink); padding: 10px 14px 12px; }
-.gpanel h3 { margin: 12px 0 6px; font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey);
-  border-bottom: 1px solid var(--ink); padding-bottom: 3px; display: flex; justify-content: space-between; }
-.gpanel h3:first-child { margin-top: 0; }
-.gpanel .cols { columns: 3 170px; column-gap: 18px; }
-.gpanel label { display: flex; gap: 7px; align-items: baseline; font-size: .95rem; break-inside: avoid; padding: 2px 0; cursor: pointer; line-height: 1.25; }
-.gpanel input { accent-color: var(--ink); margin: 0; transform: translateY(1px); }
-.gpanel .c { font-family: var(--mono); font-size: .66rem; color: var(--grey); margin-left: auto; }
-.gpanel .hint { font-style: italic; color: var(--grey); font-size: .85rem; margin: 0 0 4px; }
-.gfoot { position: sticky; bottom: -12px; background: var(--paper); display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  margin: 12px -14px -12px; padding: 8px 14px 10px; border-top: 1px solid var(--ink); }
-.gfoot .btn { padding: 5px 12px 4px; }
-@media (max-width: 600px) {
-  .gpanel { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 68vh; }
-  .gpanel .cols { columns: 2 130px; }
-}
-.plat .go { font-family: var(--mono); font-size: .62rem; margin-left: 2px; color: var(--grey); font-variant-caps: normal; }
-.motif { text-transform: uppercase; letter-spacing: 1px; font-size: .68rem; color: var(--grey); }
-.motif.m-recent { color: var(--red); }
-.motif.m-saison { color: var(--blue); }
-.motif.m-tout { color: var(--ink); }
-.stamp.s-load { color: var(--grey); border-style: dotted; }
-.warn { color: var(--red); font-style: normal; }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="kicker caps"><span>Le programme des plateformes</span><span>Nouméa · UTC+11</span></div>
-    <h1>Streaming Nouvelle-Calédonie</h1>
-    <p class="meta" id="meta">Chargement du programme…</p>
-  </div>
+<header class="tete z-large">
+  <nav class="z-bandeau" aria-label="Sites zimb">
+    <a class="z-logo" href="https://zimb.app/" aria-label="zimb., accueil"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 -1500 5369 1520"><path fill="currentColor" d="M117 0V-201L638 -838V-845H134V-1118H1054V-897L571 -280V-273H1073V0Z M1223.08 0V-1118H1572.08V0ZM1397.08 -1249Q1323.08 -1249 1270.08 -1298.5Q1217.08 -1348 1217.08 -1417Q1217.08 -1487 1270.08 -1536.0Q1323.08 -1585 1397.08 -1585Q1472.08 -1585 1525.08 -1536.5Q1578.08 -1488 1578.08 -1417Q1578.08 -1347 1525.08 -1298.0Q1472.08 -1249 1397.08 -1249Z M1721.1599999999999 0V-1118H2042.1599999999999L2062.16 -828H2038.1599999999999Q2064.16 -937 2115.66 -1004.0Q2167.16 -1071 2235.66 -1102.0Q2304.16 -1133 2380.16 -1133Q2500.16 -1133 2573.66 -1056.0Q2647.16 -979 2687.16 -804H2648.16Q2675.16 -921 2733.16 -994.0Q2791.16 -1067 2869.16 -1100.0Q2947.16 -1133 3031.16 -1133Q3136.16 -1133 3216.66 -1087.5Q3297.16 -1042 3343.16 -957.5Q3389.16 -873 3389.16 -754V0H3041.16V-675Q3041.16 -760 2996.66 -804.0Q2952.16 -848 2883.16 -848Q2834.16 -848 2797.66 -826.0Q2761.16 -804 2742.16 -764.5Q2723.16 -725 2723.16 -671V0H2388.16V-680Q2388.16 -757 2345.16 -802.5Q2302.16 -848 2232.16 -848Q2184.16 -848 2147.66 -826.0Q2111.16 -804 2090.66 -763.5Q2070.16 -723 2070.16 -664V0Z M4209.24 16Q4124.24 16 4061.74 -12.5Q3999.24 -41 3958.24 -86.0Q3917.24 -131 3895.24 -181H3883.24V0H3538.24V-1490H3887.24V-926H3895.24Q3916.24 -977 3956.74 -1024.0Q3997.24 -1071 4059.74 -1101.5Q4122.24 -1132 4211.24 -1132Q4329.24 -1132 4430.74 -1070.5Q4532.24 -1009 4594.74 -881.5Q4657.24 -754 4657.24 -558Q4657.24 -368 4597.24 -240.5Q4537.24 -113 4435.24 -48.5Q4333.24 16 4209.24 16ZM4090.24 -256Q4157.24 -256 4203.74 -293.5Q4250.24 -331 4274.24 -399.5Q4298.24 -468 4298.24 -558Q4298.24 -649 4274.24 -716.5Q4250.24 -784 4204.24 -821.5Q4158.24 -859 4090.24 -859Q4023.24 -859 3976.24 -822.5Q3929.24 -786 3904.24 -718.5Q3879.24 -651 3879.24 -558Q3879.24 -467 3904.24 -399.0Q3929.24 -331 3976.74 -293.5Q4024.24 -256 4090.24 -256Z"/><path fill="#20B2AA" d="M5008.32 21Q4928.32 21 4873.82 -32.5Q4819.32 -86 4819.32 -165Q4819.32 -245 4873.82 -298.5Q4928.32 -352 5008.32 -352Q5088.32 -352 5142.82 -298.5Q5197.32 -245 5197.32 -165Q5197.32 -86 5142.82 -32.5Q5088.32 21 5008.32 21Z"/></svg></a>
+    <span class="z-sites"><a href="https://tv.zimb.app/" aria-current="page">Streaming</a><a href="https://play.zimb.app/">Jeux</a><a href="https://cine.zimb.app/">Ciné</a><a href="https://news.zimb.app/">Actus</a></span>
+  </nav>
+  <h1 class="z-display">Streaming Nouvelle-Calédonie</h1>
+  <p class="z-meta" id="meta">Chargement du programme…</p>
 </header>
 
-<div class="controls">
-  <div class="wrap">
-    <div class="row1">
-      <div class="tabs" role="tablist" aria-label="Période">
-        <button class="tab" role="tab" id="tab-jour" data-view="jour" aria-selected="true"><span class="lbl">Aujourd'hui</span> <span class="n" id="nJour"></span></button>
-        <button class="tab" role="tab" id="tab-affiche" data-view="affiche" aria-selected="false"><span class="lbl">À l'affiche</span> <span class="n" id="nAffiche"></span></button>
-        <button class="tab" role="tab" id="tab-avenir" data-view="avenir" aria-selected="false"><span class="lbl">À venir</span> <span class="n" id="nAvenir"></span></button>
-        <button class="tab" role="tab" id="tab-tout" data-view="tout" aria-selected="false"><span class="lbl">En tout temps</span> <span class="n" id="nTout"></span></button>
-        <button class="tab" role="tab" id="tab-archive" data-view="archive" aria-selected="false"><span class="lbl">Archive 7 jours</span> <span class="n" id="nArchive"></span></button>
-      </div>
-      <div class="search"><label for="q" class="caps">Chercher</label><input id="q" type="search" placeholder="titre, genre, plateforme…"></div>
+<div class="barre-onglets">
+  <div class="z-large">
+    <div class="z-onglets" id="onglets" role="tablist" aria-label="Période">
+      <button class="z-onglet tab" role="tab" id="tab-jour" data-view="jour" aria-selected="true" aria-controls="grid"><span class="lbl">Aujourd'hui</span><span class="n z-chiffres" id="nJour"></span></button>
+      <button class="z-onglet tab" role="tab" id="tab-affiche" data-view="affiche" aria-selected="false" aria-controls="grid" tabindex="-1"><span class="lbl">À l'affiche</span><span class="n z-chiffres" id="nAffiche"></span></button>
+      <button class="z-onglet tab" role="tab" id="tab-avenir" data-view="avenir" aria-selected="false" aria-controls="grid" tabindex="-1"><span class="lbl">À venir</span><span class="n z-chiffres" id="nAvenir"></span></button>
+      <button class="z-onglet tab" role="tab" id="tab-tout" data-view="tout" aria-selected="false" aria-controls="grid" tabindex="-1"><span class="lbl">En tout temps</span><span class="n z-chiffres" id="nTout"></span></button>
+      <button class="z-onglet tab" role="tab" id="tab-archive" data-view="archive" aria-selected="false" aria-controls="grid" tabindex="-1"><span class="lbl">Archive 7 jours</span><span class="n z-chiffres" id="nArchive"></span></button>
     </div>
+  </div>
+</div>
+
+<div class="filtres z-large">
+  <div class="filtres-tete">
+    <div class="recherche"><label for="q" class="lab">Chercher</label><input id="q" class="z-champ" type="search" placeholder="titre, genre, plateforme…"></div>
+    <button type="button" class="z-bouton bouton-filtres" id="bfiltres" aria-expanded="false" aria-controls="fcorps">Filtres<span class="z-chiffres" id="nfiltres"></span></button>
+  </div>
+  <div class="filtres-corps" id="fcorps">
     <div class="frow">
       <div class="fgroup" id="g-type" role="group" aria-label="Type"></div>
       <div class="fgroup" id="g-nouv" role="group" aria-label="Type d'ajout"></div>
       <div class="gdrop" id="gdrop">
-        <button type="button" class="opt gbtn" id="gbtn" aria-expanded="false" aria-controls="gpanel"><span class="l">Genres, thèmes, langues</span> <span class="c" id="gcount"></span> <span class="arr">▾</span></button>
-        <div class="gpanel" id="gpanel" hidden></div>
+        <button type="button" class="opt gbtn" id="gbtn" aria-expanded="false" aria-controls="gpanel"><span class="l">Genres, thèmes, langues</span><span class="c" id="gcount"></span><span class="arr" aria-hidden="true">▾</span></button>
       </div>
       <div class="fgroup desk" id="g-statut" role="group" aria-label="Netflix NC"></div>
       <div class="fgroup desk" id="g-tri" role="group" aria-label="Tri"></div>
     </div>
     <div class="frow"><div class="fgroup desk" id="g-plat" role="group" aria-label="Plateforme"></div></div>
     <div class="mobile-sel">
-      <label><span class="sc">plateforme</span><select id="s-plat"></select></label>
-      <label><span class="sc">netflix nc</span><select id="s-statut"></select></label>
-      <label><span class="sc">tri</span><select id="s-tri"></select></label>
+      <label><span class="lab">Plateforme</span><span class="sel"><select id="s-plat" class="z-selecteur"></select></span></label>
+      <label><span class="lab">Netflix NC</span><span class="sel"><select id="s-statut" class="z-selecteur"></select></span></label>
+      <label><span class="lab">Tri</span><span class="sel"><select id="s-tri" class="z-selecteur"></select></span></label>
     </div>
   </div>
+  <div class="gpanel" id="gpanel" hidden></div>
 </div>
 
 <main>
-  <div class="wrap" id="grid"></div>
+  <div class="z-large" id="grid" role="tabpanel" aria-labelledby="tab-jour"></div>
 </main>
 
-<footer>
-  <div class="wrap">
+<footer class="z-large">
+  <div class="z-pied">
+    <p>Le programme des plateformes · Nouméa · UTC+11</p>
     <p class="tmdb"><a href="https://www.themoviedb.org" target="_blank" rel="noopener"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" height="12" style="height:12px;width:auto;vertical-align:middle;margin-right:8px"></a>Données films et séries : <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
     <p>Identifiants Netflix : <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Disponibilité testée depuis une connexion en Nouvelle-Calédonie.</p>
-    <p><a href="verif.html">Vérifier depuis ce navigateur</a></p>
+    <p><a class="lien-verif" href="verif.html">Vérifier depuis ce navigateur</a></p>
   </div>
 </footer>
 
-<div class="status" role="status" aria-label="Statistiques"><div class="wrap" id="stats"></div></div>
+<aside class="z-etat" aria-label="Statistiques"><div class="z-large" id="stats"></div></aside>
 
 <script src="config.js?v=zimb-2026-11-29"></script><!-- version : à changer quand config.js change (le navigateur le garde 4 h) -->
 <script>
@@ -325,14 +301,16 @@ const fmtShort = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "");
 const fmtStamp = (d) => (d ? new Date(d).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-const STAMP = { ok: ["●", "Dispo NC", "✓ Disponible sur Netflix NC"], ko: ["○", "Pas en NC", "✗ Pas sur Netflix NC"],
-                wait: ["◌", "À vérifier", "? Netflix NC pas encore vérifié"], load: ["…", "Netflix NC", "Vérification en cours de chargement"] };
+// Puces NC (DESIGN.md) : un libellé par état, classe z-puce, infobulle détaillée.
+const STAMP = { ok: ["dispo", "Dispo NC", "✓ Disponible sur Netflix NC"], ko: ["absent", "Absent NC", "✗ Pas sur Netflix NC"],
+                wait: ["verif", "À vérifier", "? Netflix NC pas encore vérifié"], load: ["charge", "Netflix NC…", "Vérification en cours de chargement"] };
 const TYPES = [["", "Tout"], ["film", "Films"], ["serie", "Séries"]];
-const STATUTS = [["", "Tout"], ["ok", "● Dispo"], ["ko", "○ Pas en NC"], ["wait", "◌ Non vérifié"]];
+const STATUTS = [["", "Tout"], ["ok", "Dispo NC"], ["ko", "Absent NC"], ["wait", "À vérifier"]];
 const TRIS = [["ajout", "Ajout récent", "↓"], ["sortie", "Sortie", "↓"], ["note", "Note TMDB", "↓"], ["pop", "Popularité", "↓"], ["titre", "A→Z", "↑"]];
-const POSTER = { "Prime Video": "--p-blue", "Disney+": "--p-blue", "Max": "--p-blue", "Paramount+": "--p-blue", "Apple TV+": "--p-ochre",
-                 "Crunchyroll": "--p-ochre", "Animation Digital Network": "--p-ochre", "Canal+": "--p-green", "SFR Play": "--p-green",
-                 "Molotov TV": "--p-green", "TF1+": "--p-green" };
+// Voile de l'affiche par famille de plateformes (Netflix et plateformes inconnues : violet du streaming).
+const POSTER = { "Prime Video": "--voile-bleu", "Disney+": "--voile-bleu", "Max": "--voile-bleu", "Paramount+": "--voile-bleu", "Apple TV+": "--voile-orange",
+                 "Crunchyroll": "--voile-orange", "Animation Digital Network": "--voile-orange", "Canal+": "--voile-cyan", "SFR Play": "--voile-cyan",
+                 "Molotov TV": "--voile-cyan", "TF1+": "--voile-cyan" };
 const PAGE = 40;                                   // entrées affichées par tranche
 const FILES = { jour: "catalogue_nc.json", affiche: "recents_nc.json", avenir: "avenir_nc.json", tout: "incontournables_nc.json", archive: "archive_nc.json" };
 
@@ -416,7 +394,7 @@ function statutOf(t) {                             // "na" : pas sur Netflix, la
   const v = VERIFS[t.id];
   return v && v.verifie_nc && v.disponible_nc === true ? "ok" : v && v.verifie_nc && v.disponible_nc === false ? "ko" : "wait";
 }
-const posterColor = (t) => { const o = platsOf(t).find((p) => p.nom !== "Netflix"); return `var(${o ? POSTER[o.nom] || "--p-green" : "--p-red"})`; };
+const posterColor = (t) => { const o = platsOf(t).find((p) => p.nom !== "Netflix"); return `var(${o ? POSTER[o.nom] || "--voile-cyan" : "--voile-violet"})`; };
 
 function save() { try { localStorage.setItem("nc-filtres", JSON.stringify({ type: F.type, nouv: F.nouv, plat: F.plat, genres: F.genres, statut: F.statut, tri: F.tri })); } catch {} }
 function restore() { try { const f = JSON.parse(localStorage.getItem("nc-filtres") || "{}"); for (const k of ["type", "nouv", "plat", "statut", "tri"]) if (typeof f[k] === "string") F[k] = f[k];
@@ -428,7 +406,7 @@ function stamp(t) {
   if (st === "na") return "";
   const v = VERIFS[t.id];
   const quand = v?.date_verification ? ` · vérifié le ${fmtDate(v.date_verification)}` : "";
-  return `<span class="stamp s-${st}" title="${esc(STAMP[st][2] + quand)}"><i aria-hidden="true">${STAMP[st][0]}</i>${STAMP[st][1]}</span>`;
+  return `<span class="z-puce ${STAMP[st][0]}" title="${esc(STAMP[st][2] + quand)}">${STAMP[st][1]}</span>`;
 }
 // Lien vers le titre chez la plateforme. Netflix : fiche directe si le numéro Netflix est connu
 // (sur téléphone, le lien ouvre l'application) ; autres plateformes : leur recherche avec le titre.
@@ -504,9 +482,12 @@ function motifHtml(t) {
 }
 const subHtml = (t) => { const y = (t.date_sortie || "").slice(0, 4); return `${t.type === "film" ? "Film" : "Série"}${y ? ", " + y : ""}${t.titre_original && t.titre_original !== t.titre ? ` — ${esc(t.titre_original)}` : ""}`; };
 const tagsHtml = (t) => { const orig = (t.sources || []).includes("NETFLIX_ORIGINAL"); const g = (t.genres || []).slice(0, 3);
-  return orig || g.length ? `<p class="tags">${orig ? `<span class="og">Netflix Original</span>` : ""}${esc(g.join(", "))}</p>` : ""; };
-const resumeHtml = (t) => (t.complet && t.resume === undefined ? `<p class="resume none">Chargement du résumé…</p>` : t.resume ? `<p class="resume">${esc(t.resume)}</p>${t.resume.length > 160 ? `<button class="more" type="button" aria-expanded="false">Lire la suite</button>` : ""}`
+  return orig || g.length ? `<p class="tags">${orig ? `<span class="og lab">Netflix Original</span>` : ""}${esc(g.join(", "))}</p>` : ""; };
+const resumeHtml = (t) => (t.complet && t.resume === undefined ? `<p class="resume none">Chargement du résumé…</p>` : t.resume ? `<p class="resume">${esc(t.resume)}</p>`
   : `<p class="resume none">Pas de résumé disponible.</p>`);
+const moreHtml = (t) => (t.resume && t.resume.length > 160 ? `<button class="more z-action" type="button" aria-expanded="false">Lire la suite</button>` : "");
+// « Lire la suite » et les liens sur une seule ligne d'actions (cibles de 44 px au téléphone).
+const actionsHtml = (t) => `<div class="actions">${moreHtml(t)}${linksHtml(t)}</div>`;
 const linksHtml = (t) => { const nid = VERIFS[t.id]?.netflix_id;
   return `<p class="links"><a href="${esc(t.lien_tmdb)}" target="_blank" rel="noopener">TMDB ↗</a>${
     nid ? `<a href="https://www.netflix.com/nc/title/${encodeURIComponent(nid)}" target="_blank" rel="noopener">Netflix ↗</a>` : ""}${
@@ -524,7 +505,7 @@ function poster(t, une) {
   const src = une && t.affiche ? t.affiche.replace("/w342/", "/w500/") : t.affiche;
   const f = ficheDe(t), balise = f ? "a" : "div";
   return `<${balise} class="poster${src ? " has-img" : ""}" style="--pc:${posterColor(t)}"${f ? ` href="${esc(f)}" tabindex="-1" aria-hidden="true"` : ""}>
-      <span class="pk">${t.type === "film" ? "Film" : "Série"}${y ? " · " + y : ""}</span><span class="pt">${esc(t.titre)}</span>
+      <span class="pk lab">${t.type === "film" ? "Film" : "Série"}${y ? " · " + y : ""}</span><span class="pt">${esc(t.titre)}</span>
       ${src ? `<picture>${une && t.fond ? `<source media="(max-width: 600px)" srcset="${esc(t.fond)}">` : ""}<img src="${esc(src)}" alt="Affiche de ${esc(t.titre)}" loading="${une ? "eager" : "lazy"}" decoding="async" onerror="this.closest('.poster').classList.remove('has-img');this.parentNode.remove()"></picture>` : ""}
     </${balise}>`;
 }
@@ -533,11 +514,10 @@ function entry(t, une) {
   return `<article class="entry${une ? " une" : ""}" data-id="${esc(t.id)}">
     ${poster(t, une)}
     <div class="text">
-      ${une && VIEW !== "tout" ? `<span class="eyebrow">À la une</span>` : ""}
-      ${motifHtml(t)}
+      <p class="motifs lab" style="margin:0">${une && VIEW !== "tout" ? `<span class="une-l">À la une</span><span class="dotsep" aria-hidden="true">·</span>` : ""}${motifHtml(t)}</p>
       <h2 class="t">${titreLien(t)}</h2>
-      <p class="sub">${subHtml(t)}</p>
-      ${platsHtml(t)}${tagsHtml(t)}${resumeHtml(t)}${linksHtml(t)}
+      <p class="sub z-meta">${subHtml(t)}</p>
+      ${platsHtml(t)}${tagsHtml(t)}${resumeHtml(t)}${actionsHtml(t)}
     </div>
     ${marginHtml(t)}
   </article>`;
@@ -546,8 +526,8 @@ function entry(t, une) {
 function arow(t) {
   const n = platsOf(t).length;
   return `<article class="arow" data-id="${esc(t.id)}">
-    <span class="d">${esc(fmtShort(t.date_ajout))}</span>
-    <div class="ttl">${motifHtml(t)}<h3 class="t">${titreLien(t)}</h3><p class="sub">${subHtml(t)}${t.note_tmdb ? ` · <span class="note">★ ${t.note_tmdb.toFixed(1)}</span>` : ""}</p>${tagsHtml(t)}${resumeHtml(t)}${linksHtml(t)}</div>
+    <span class="d num">${esc(fmtShort(t.date_ajout))}</span>
+    <div class="ttl"><p class="lab" style="margin:0">${motifHtml(t)}</p><h3 class="t">${titreLien(t)}</h3><p class="sub z-meta">${subHtml(t)}${t.note_tmdb ? ` · <span class="note">★ ${t.note_tmdb.toFixed(1)}</span>` : ""}</p>${tagsHtml(t)}${resumeHtml(t)}${actionsHtml(t)}</div>
     ${platsHtml(t)}
     <div class="ncc">${stamp(t)}${n > 1 ? `<span class="x">×<span>${n}</span></span>` : ""}</div>
   </article>`;
@@ -600,14 +580,14 @@ function render() {
       : VIEW === "jour"
         ? (DATA.jour?.reference?.length
           ? `<div class="empty"><h2>Premier relevé du catalogue</h2><p>Le catalogue complet de ${esc(DATA.jour.reference.join(", "))} vient d'être relevé : il sert de point de départ. Les ajouts apparaîtront à partir du prochain relevé, demain vers 6 h.</p></div>`
-          : `<div class="empty"><h2>Pas encore d'ajout aujourd'hui</h2><p>Le catalogue est relevé chaque matin vers 6 h. Les ajouts de la semaine sont dans l'archive.</p><button class="btn" type="button" data-go="archive">Voir les 7 derniers jours</button></div>`)
+          : `<div class="empty"><h2>Pas encore d'ajout aujourd'hui</h2><p>Le catalogue est relevé chaque matin vers 6 h. Les ajouts de la semaine sont dans l'archive.</p><button class="z-bouton" type="button" data-go="archive">Voir les 7 derniers jours</button></div>`)
         : VIEW === "affiche" ? `<div class="empty"><h2>Rien à l'affiche pour l'instant.</h2><p>La liste est calculée au prochain relevé.</p></div>`
         : VIEW === "avenir" ? `<div class="empty"><h2>Aucune sortie annoncée pour l'instant.</h2><p>La liste est calculée au prochain relevé.</p></div>`
         : VIEW === "tout" ? `<div class="empty"><h2>Les incontournables arrivent.</h2><p>La liste est calculée au prochain relevé du catalogue.</p></div>`
         : `<div class="empty"><h2>L'archive est vide.</h2></div>`;
   } else if (fullSearch()) {
     const quoi = [F.genres.length ? esc(F.genres.join(" + ")) : "", norm(F.q).trim().length >= 2 ? `« ${esc(F.q.trim())} »` : ""].filter(Boolean).join(" · ");
-    html = `<h2 class="day">Tout le catalogue · ${quoi}<span class="num">${list.length.toLocaleString("fr-FR")} titre${list.length > 1 ? "s" : ""}</span></h2>`
+    html = `<h2 class="day"><span><span class="z-trait"></span>Tout le catalogue · ${quoi}</span><span class="z-compteur">${list.length.toLocaleString("fr-FR")} titre${list.length > 1 ? "s" : ""}</span></h2>`
       + `<div class="prog">${visible.map((t) => entry(t, false)).join("")}</div>`;
     ensureVerifs(visible.filter(isNetflix));
     loadResumes(visible);
@@ -616,16 +596,16 @@ function render() {
   } else {
     const byDay = F.tri === "ajout";
     const perDay = {}; list.forEach((t) => (perDay[t.date_ajout] = (perDay[t.date_ajout] || 0) + 1));
-    const head = `<div class="tablehead caps"><span>Date</span><span>Titre</span><span>Plateformes</span><span style="text-align:right">Netflix NC</span></div>`;
+    const head = `<div class="tablehead lab"><span>Date</span><span>Titre</span><span>Plateformes</span><span style="text-align:right">Netflix NC</span></div>`;
     let day = null;
     html = byDay ? "" : head;
     for (const t of visible) {
-      if (byDay && t.date_ajout !== day) { day = t.date_ajout; html += `<h2 class="day">${esc(fmtDay(day))}<span class="num">${perDay[day]} titre${perDay[day] > 1 ? "s" : ""}</span></h2>${head}`; }
+      if (byDay && t.date_ajout !== day) { day = t.date_ajout; html += `<h2 class="day"><span><span class="z-trait"></span>${esc(fmtDay(day))}</span><span class="z-compteur">${perDay[day]} titre${perDay[day] > 1 ? "s" : ""}</span></h2>${head}`; }
       html += arow(t);
     }
     html += `<div class="tablefoot"></div>`;
   }
-  if (rest > 0) html += `<div class="more-row"><button id="more" class="btn" type="button">Voir ${Math.min(rest, PAGE)} de plus <span class="num">(${rest} restants)</span></button></div>`;
+  if (rest > 0) html += `<div class="more-row"><button id="more" class="z-bouton" type="button">Voir ${Math.min(rest, PAGE)} de plus <span class="num">(${rest} restants)</span></button></div>`;
   $("#grid").innerHTML = html;
   const more = $("#more");
   if (more) observer.observe(more);
@@ -657,7 +637,29 @@ async function ensureVerifs(list) {
 
 // ---------------------------------------------------------------- filtres
 function optBtns(key, items, withArrow) {
-  return items.map(([v, l, arr]) => `<button type="button" class="opt" data-k="${key}" data-v="${esc(v)}" aria-pressed="${F[key] === v}"><span class="l">${esc(l)}</span>${withArrow && F[key] === v ? ` <span class="arr">${arr}</span>` : ""}</button>`).join("");
+  // Filtre Netflix NC : mêmes puces que sur les titres (DISPO NC, ABSENT NC, À VÉRIFIER).
+  const puce = (v) => (key === "statut" && STAMP[v] ? ` z-puce ${STAMP[v][0]}` : "");
+  return items.map(([v, l, arr]) => `<button type="button" class="opt" data-k="${key}" data-v="${esc(v)}" aria-pressed="${F[key] === v}"><span class="l${puce(v)}">${esc(l)}</span>${withArrow && F[key] === v ? `<span class="arr">${arr}</span>` : ""}</button>`).join("");
+}
+// Nombre de filtres actifs, affiché sur le bouton « Filtres » du téléphone.
+function updateFilterCount() {
+  const n = ["type", "nouv", "plat", "statut"].filter((k) => F[k] && !(k === "nouv" && SANS_AJOUT(VIEW))).length + F.genres.length;
+  $("#nfiltres").textContent = n ? ` (${n})` : "";
+  $("#bfiltres").setAttribute("aria-label", n ? `Filtres, ${n} actif${n > 1 ? "s" : ""}` : "Filtres");
+}
+function toggleFilters(open) {
+  const c = $("#fcorps"), show = open ?? !c.classList.contains("ouvert");
+  c.classList.toggle("ouvert", show);
+  $("#bfiltres").setAttribute("aria-expanded", String(show));
+}
+// Bord estompé tant qu'une ligne défilante cache encore du contenu à droite.
+function hint(el) {
+  const maj = () => { el.classList.toggle("deborde", el.scrollWidth > el.clientWidth + 1); el.classList.toggle("fin", el.scrollLeft + el.clientWidth >= el.scrollWidth - 2); };
+  el.addEventListener("scroll", maj, { passive: true });
+  addEventListener("resize", maj);
+  new ResizeObserver(maj).observe(el);
+  maj();
+  return maj;
 }
 function platItems() {
   const count = {};
@@ -682,7 +684,7 @@ function renderGenrePanel() {
       + names.map((n) => `<label><input type="checkbox" data-genre="${esc(n)}"${F.genres.includes(n) ? " checked" : ""}> <span>${esc(n)}</span>${!tout && count[n] ? `<span class="c">${count[n]}</span>` : ""}</label>`).join("")
       + `</div>`;
   }
-  html += `<div class="gfoot"><button type="button" class="btn" id="gclear">Tout décocher</button><button type="button" class="btn" id="gclose">Fermer</button></div>`;
+  html += `<div class="gfoot"><button type="button" class="z-bouton" id="gclear">Tout décocher</button><button type="button" class="z-bouton" id="gclose">Fermer</button></div>`;
   $("#gpanel").innerHTML = html;
   updateGenreButton();
 }
@@ -690,6 +692,7 @@ function updateGenreButton() {
   $("#gcount").textContent = F.genres.length ? `(${F.genres.length})` : "";
   $("#gbtn").classList.toggle("on", F.genres.length > 0);
   $("#gbtn").title = F.genres.length ? F.genres.join(" + ") : "Filtrer par genre, thème ou langue d'origine";
+  updateFilterCount();
 }
 function toggleGenrePanel(open) {
   const p = $("#gpanel"), show = open ?? p.hidden;
@@ -698,17 +701,18 @@ function toggleGenrePanel(open) {
   $("#gbtn").setAttribute("aria-expanded", String(show));
 }
 function showFilters() {
-  $("#g-type").innerHTML = `<span class="k sc">type</span>` + optBtns("type", TYPES);
-  $("#g-nouv").innerHTML = SANS_AJOUT(VIEW) ? "" : `<span class="k sc">ajout</span>` + optBtns("nouv", NOUVS);
-  $("#g-statut").innerHTML = `<span class="k sc">netflix nc</span>` + optBtns("statut", STATUTS);
-  $("#g-tri").innerHTML = `<span class="k sc">tri</span>` + optBtns("tri", TRIS, true);
+  $("#g-type").innerHTML = `<span class="k lab">Type</span>` + optBtns("type", TYPES);
+  $("#g-nouv").innerHTML = SANS_AJOUT(VIEW) ? "" : `<span class="k lab">Ajout</span>` + optBtns("nouv", NOUVS);
+  $("#g-statut").innerHTML = `<span class="k lab">Netflix NC</span>` + optBtns("statut", STATUTS);
+  $("#g-tri").innerHTML = `<span class="k lab">Tri</span>` + optBtns("tri", TRIS, true);
   const { count, items } = platItems();
-  $("#g-plat").innerHTML = `<span class="k sc">plateforme</span>` + items.map(([v, l]) => `<button type="button" class="opt" data-k="plat" data-v="${esc(v)}" aria-pressed="${F.plat === v}"><span class="l">${esc(l)}</span>${count[v] ? ` <span class="c">${count[v]}</span>` : ""}</button>`).join("");
+  $("#g-plat").innerHTML = `<span class="k lab">Plateforme</span>` + items.map(([v, l]) => `<button type="button" class="opt" data-k="plat" data-v="${esc(v)}" aria-pressed="${F.plat === v}"><span class="l">${esc(l)}</span>${count[v] ? ` <span class="c">${count[v]}</span>` : ""}</button>`).join("");
   if (!$("#gpanel").hidden) renderGenrePanel(); else updateGenreButton();
   const opts = (arr, key, fmt) => arr.map(([v, l]) => `<option value="${esc(v)}"${F[key] === v ? " selected" : ""}>${esc(fmt(v, l))}</option>`).join("");
   $("#s-plat").innerHTML = opts(items, "plat", (v, l) => (v === "" ? "Toutes" : v === "__multi" ? "Plusieurs" : `${l}${count[v] ? ` (${count[v]})` : ""}`));
   $("#s-statut").innerHTML = opts(STATUTS, "statut", (v, l) => (v === "" ? "Tout" : l));
   $("#s-tri").innerHTML = opts(TRIS, "tri", (v, l) => l + " " + TRIS.find((x) => x[0] === v)[2]);
+  updateFilterCount();
 }
 
 // ------------------------------------------------------ en-tête, état, onglets
@@ -728,26 +732,30 @@ function showStats() {
   const multi = list.filter((t) => platsOf(t).length > 1).length;
   const parPlat = {};
   list.forEach((t) => platsOf(t).forEach((p) => (parPlat[p.nom] = (parPlat[p.nom] || 0) + 1)));
-  const S = '<span class="sep">·</span>';
+  // Chaque chiffre dans son .stat ; « cle » : gardés au téléphone (barre de 32 px sur une ligne).
+  const it = (h, cle) => `<span class="stat${cle ? " cle" : ""}">${h}</span>`;
   $("#stats").innerHTML = [
-    `<b>${list.length}</b> ${{ jour: "ajouts aujourd'hui", affiche: "titres à l'affiche", avenir: "sorties annoncées", tout: "incontournables", archive: "ajouts en archive" }[VIEW]}`,
-    `<b>${list.filter((t) => nouvOf(t) === "recent").length}</b> récents`, `<b>${list.filter((t) => nouvOf(t) === "saison").length}</b> nouvelles saisons`,
-    `<b>${films}</b> films`, `<b>${list.length - films}</b> séries`, `<b>${multi}</b> sur plusieurs plateformes`,
-    `<span class="lab">Netflix NC</span><b class="s-ok">${n(c.ok)}</b> dispo · <b class="s-ko">${n(c.ko)}</b> non · <b class="s-wait">${n(c.wait)}</b> à vérifier`,
-    ...Object.entries(parPlat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<b>${v}</b> ${esc(k)}`),
-    ...(DATA.jour?.catalogues ? [`<span class="lab">Catalogues relevés</span>` + Object.entries(DATA.jour.catalogues)
-        .map(([k, v]) => `${esc(k)} <b>${v.toLocaleString("fr-FR")}</b>`).join(", ")] : []),
-  ].join(S);
+    it(`<b>${list.length}</b> ${{ jour: "ajouts aujourd'hui", affiche: "titres à l'affiche", avenir: "sorties annoncées", tout: "incontournables", archive: "ajouts en archive" }[VIEW]}`, true),
+    it(`<span class="lab">Netflix NC</span><b class="s-ok">${n(c.ok)}</b> dispo · <b class="s-ko">${n(c.ko)}</b> non · <b class="s-wait">${n(c.wait)}</b> à vérifier`, true),
+    it(`<b>${list.filter((t) => nouvOf(t) === "recent").length}</b> récents`), it(`<b>${list.filter((t) => nouvOf(t) === "saison").length}</b> nouvelles saisons`),
+    it(`<b>${films}</b> films`), it(`<b>${list.length - films}</b> séries`), it(`<b>${multi}</b> sur plusieurs plateformes`),
+    ...Object.entries(parPlat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => it(`<b>${v}</b> ${esc(k)}`)),
+    ...(DATA.jour?.catalogues ? [it(`<span class="lab">Catalogues relevés</span>` + Object.entries(DATA.jour.catalogues)
+        .map(([k, v]) => `${esc(k)} <b>${v.toLocaleString("fr-FR")}</b>`).join(", "))] : []),
+  ].join("");
+  majStats();
 }
 function showTabs() {
   $("#q").placeholder = VIEW === "tout" ? "chercher dans tout le catalogue…" : "titre, genre, plateforme…";
-  document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === VIEW)));
+  document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.view === VIEW; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+  $("#grid").setAttribute("aria-labelledby", "tab-" + VIEW);
   if (!DATA.jour) return;
-  $("#nJour").textContent = `(${DATA.jour.titres.length})`;
-  $("#nArchive").textContent = `(${DATA.archive ? DATA.archive.titres.length : DATA.jour.nb_archive ?? "…"})`;
-  $("#nAffiche").textContent = `(${DATA.affiche ? DATA.affiche.titres.length : DATA.jour.nb_affiche ?? "…"})`;
-  $("#nAvenir").textContent = `(${DATA.avenir ? DATA.avenir.titres.length : DATA.jour.nb_avenir ?? "…"})`;
-  $("#nTout").textContent = `(${DATA.tout ? DATA.tout.titres.length : DATA.jour.nb_incontournables ?? "…"})`;
+  $("#nJour").textContent = `${DATA.jour.titres.length}`;
+  $("#nArchive").textContent = `${DATA.archive ? DATA.archive.titres.length : DATA.jour.nb_archive ?? "…"}`;
+  $("#nAffiche").textContent = `${DATA.affiche ? DATA.affiche.titres.length : DATA.jour.nb_affiche ?? "…"}`;
+  $("#nAvenir").textContent = `${DATA.avenir ? DATA.avenir.titres.length : DATA.jour.nb_avenir ?? "…"}`;
+  $("#nTout").textContent = `${DATA.tout ? DATA.tout.titres.length : DATA.jour.nb_incontournables ?? "…"}`;
+  majOnglets();
 }
 
 async function load(view) {
@@ -788,6 +796,17 @@ $("#grid").addEventListener("click", (e) => {
 });
 for (const k of ["plat", "statut", "tri"]) $("#s-" + k).addEventListener("change", (e) => setF(k, e.target.value));
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+// Onglets au clavier : flèches gauche et droite, Début, Fin.
+$("#onglets").addEventListener("keydown", (e) => {
+  const tabs = [...document.querySelectorAll(".tab")], i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (j === undefined) return;
+  e.preventDefault();
+  const b = tabs[(j + tabs.length) % tabs.length];
+  b.focus(); b.scrollIntoView({ block: "nearest", inline: "nearest" }); setView(b.dataset.view);
+});
+$("#bfiltres").addEventListener("click", () => toggleFilters());
 $("#gbtn").addEventListener("click", (e) => { e.stopPropagation(); toggleGenrePanel(); });
 $("#gpanel").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -807,6 +826,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#gpa
 let timer;
 $("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { F.q = e.target.value; shown = PAGE; render(); }, 150); });
 
+const majOnglets = hint($("#onglets")), majStats = hint($("#stats"));
 restore();
 (async () => {
   try { await load("jour"); }
